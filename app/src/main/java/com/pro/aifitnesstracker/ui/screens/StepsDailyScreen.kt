@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -68,6 +70,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowInsetsControllerCompat
 import com.pro.aifitnesstracker.R
+import com.pro.aifitnesstracker.steps.StepMath
 import com.pro.aifitnesstracker.ui.components.PrimaryButton
 import com.pro.aifitnesstracker.ui.theme.AIFitnessTrackerTheme
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
@@ -95,7 +98,10 @@ fun StepsDailyScreen(
     initialGoal: Int = 15_000,
     onBack: () -> Unit,
     onSetGoal: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Shown as a tab inside Progress: no back header, scrolls, and lists today's steps. */
+    embedded: Boolean = false,
+    todaySteps: Int = 0
 ) {
     var maxGoal by remember(initialGoal) {
         mutableIntStateOf(maxOf(GoalDefaultMax, initialGoal).coerceAtMost(GoalCeiling))
@@ -104,8 +110,8 @@ fun StepsDailyScreen(
         mutableIntStateOf(initialGoal.coerceIn(GoalMin, GoalCeiling))
     }
     var showManualGoalDialog by remember { mutableStateOf(false) }
-    val calories = (goal * 760f / 15_000f).roundToInt()
-    val distanceKm = goal * 14.5f / 15_000f
+    val calories = StepMath.calories(goal)
+    val distanceKm = StepMath.distanceKm(goal)
     val onGoalChange: (Int, Int) -> Unit = { nextGoal, nextMax ->
         val resolvedMax = nextMax.coerceIn(GoalDefaultMax, GoalCeiling)
         maxGoal = resolvedMax
@@ -132,10 +138,11 @@ fun StepsDailyScreen(
                 )
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .then(if (embedded) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(horizontal = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
+            if (!embedded) Row(
+                modifier = Modifier.padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -165,7 +172,8 @@ fun StepsDailyScreen(
 
             BoxWithConstraints(
                 modifier = Modifier
-                    .weight(1f)
+                    // A scrolling column can't hand out leftover space, so use a fixed height there.
+                    .then(if (embedded) Modifier.height(250.dp) else Modifier.weight(1f))
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
@@ -174,6 +182,7 @@ fun StepsDailyScreen(
                     goal = goal,
                     maxGoal = maxGoal,
                     onValueChange = onGoalChange,
+                    onEdit = { showManualGoalDialog = true },
                     modifier = Modifier.size(ring)
                 )
             }
@@ -241,8 +250,22 @@ fun StepsDailyScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
-            Spacer(modifier = Modifier.weight(0.35f))
+            if (embedded) {
+                Spacer(modifier = Modifier.height(22.dp))
+                Text(
+                    text = stringResource(R.string.daily_steps),
+                    fontFamily = SourceSansPro,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = AssessmentTitleColor
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                DailyStepRow(steps = todaySteps, goal = initialGoal)
+                Spacer(modifier = Modifier.height(22.dp))
+            } else {
+                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.weight(0.35f))
+            }
             PrimaryButton(
                 text = stringResource(R.string.set_daily_goal),
                 onClick = { showManualGoalDialog = true },
@@ -422,7 +445,8 @@ private fun StepsGoalRing(
     goal: Int,
     maxGoal: Int,
     onValueChange: (Int, Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null
 ) {
     val progress = goalFraction(goal, maxGoal)
     val valueState = rememberUpdatedState(goal)
@@ -471,14 +495,29 @@ private fun StepsGoalRing(
                 modifier = Modifier.size(42.dp)
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = formatSteps(goal),
-                fontFamily = SourceSansPro,
-                fontWeight = FontWeight.Black,
-                fontSize = 36.sp,
-                color = AssessmentTitleColor,
-                lineHeight = 38.sp
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = formatSteps(goal),
+                    fontFamily = SourceSansPro,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 36.sp,
+                    color = AssessmentTitleColor,
+                    lineHeight = 38.sp
+                )
+                if (onEdit != null) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_edit_square),
+                        contentDescription = stringResource(R.string.set_daily_goal),
+                        tint = StepsPurple,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onEdit)
+                            .padding(3.dp)
+                    )
+                }
+            }
             Text(
                 text = stringResource(R.string.steps_unit),
                 fontFamily = SourceSansPro,
@@ -598,6 +637,67 @@ private fun StepStatCard(
                 fontSize = 16.sp,
                 color = AssessmentTitleColor,
                 maxLines = 1
+            )
+        }
+    }
+}
+
+/** "Today — n steps" on the left, the daily goal on the right. */
+@Composable
+private fun DailyStepRow(steps: Int, goal: Int) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, shape, ambientColor = Color(0x14000000), spotColor = Color(0x1F000000))
+            .clip(shape)
+            .background(Color.White)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(StepsTrack),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.steps),
+                contentDescription = null,
+                tint = StepsPurple,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.today),
+                fontFamily = SourceSansPro,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = AssessmentTitleColor
+            )
+            Text(
+                text = stringResource(R.string.steps_count_value, formatSteps(steps)),
+                fontFamily = SourceSansPro,
+                fontSize = 12.sp,
+                color = TextSecondary
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = stringResource(R.string.daily_goal),
+                fontFamily = SourceSansPro,
+                fontSize = 13.sp,
+                color = AssessmentTitleColor
+            )
+            Text(
+                text = formatSteps(goal),
+                fontFamily = SourceSansPro,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = AssessmentTitleColor
             )
         }
     }

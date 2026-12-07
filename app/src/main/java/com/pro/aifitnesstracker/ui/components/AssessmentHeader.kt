@@ -32,7 +32,9 @@ import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 fun AssessmentHeader(
     stepText: String,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** true = "Assessment" sits next to the back button (newer design) instead of centred. */
+    titleAtStart: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -58,8 +60,15 @@ fun AssessmentHeader(
             )
         }
 
-        // Title in center
+        // Title in center, or right after the back button
         Text(
+            modifier = if (titleAtStart) {
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 52.dp)
+            } else {
+                Modifier
+            },
             text = stringResource(R.string.assessment),
             fontFamily = SourceSansPro,
             fontWeight = FontWeight.Bold,

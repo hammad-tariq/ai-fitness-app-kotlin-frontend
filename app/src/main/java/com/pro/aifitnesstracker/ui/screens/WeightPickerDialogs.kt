@@ -79,6 +79,13 @@ private const val LBS_MAX = 550
 private const val SUB_TICKS_PER_UNIT = 10
 private val WeightAccent = Color(0xFF635BFF)
 private val DialogCancelBg = Color(0xFFC8C8C8)
+private const val LBS_PER_KG = 2.2046226218f
+
+private fun roundToHalf(value: Float): Float = (value * 2).roundToInt() / 2f
+
+/** 131 -> "65.5", 132 -> "66". */
+private fun formatHalves(halves: Int): String =
+    if (halves % 2 == 0) (halves / 2).toString() else "${halves / 2}.5"
 
 enum class WeightPickerMode {
     Current,
@@ -94,17 +101,17 @@ fun WeightPickerDialog(
     onConfirm: (Float) -> Unit
 ) {
     var isKg by remember { mutableStateOf(true) }
-    var weightKg by remember {
-        mutableIntStateOf((initialWeightKg ?: 70f).roundToInt().coerceIn(KG_MIN, KG_MAX))
-    }
+    // Weight moves in half steps (65, 65.5, 66 ...), kept as kg.
+    var weightKg by remember { mutableFloatStateOf(roundToHalf(initialWeightKg ?: 70f).coerceIn(KG_MIN.toFloat(), KG_MAX.toFloat())) }
     LaunchedEffect(mode, initialWeightKg) {
         isKg = true
-        weightKg = (initialWeightKg ?: 70f).roundToInt().coerceIn(KG_MIN, KG_MAX)
+        weightKg = roundToHalf(initialWeightKg ?: 70f).coerceIn(KG_MIN.toFloat(), KG_MAX.toFloat())
     }
-    val displayValue = if (isKg) weightKg else (weightKg * 2.2046226218).roundToInt()
+    // The ruler works in half units: 131 = 65.5.
+    val displayHalves = if (isKg) (weightKg * 2).roundToInt() else (weightKg * LBS_PER_KG * 2).roundToInt()
     val unitLabel = if (isKg) stringResource(R.string.weight_unit_kg) else stringResource(R.string.weight_unit_lbs)
-    val minVal = if (isKg) KG_MIN else LBS_MIN
-    val maxVal = if (isKg) KG_MAX else LBS_MAX
+    val minVal = (if (isKg) KG_MIN else LBS_MIN) * 2
+    val maxVal = (if (isKg) KG_MAX else LBS_MAX) * 2
     val title = when (mode) {
         WeightPickerMode.Current -> stringResource(R.string.current_weight)
         WeightPickerMode.Target -> stringResource(R.string.target_weight)
@@ -197,7 +204,7 @@ fun WeightPickerDialog(
                             color = AssessmentTitleColor,
                             fontFamily = SourceSansPro
                         )
-                    ) { append(displayValue.toString()) }
+                    ) { append(formatHalves(displayHalves)) }
                     withStyle(
                         SpanStyle(
                             fontSize = 20.sp,
@@ -212,16 +219,18 @@ fun WeightPickerDialog(
             Spacer(Modifier.height(12.dp))
             key(mode, isKg) {
                 DialogWeightRuler(
-                    initialValue = displayValue,
+                    initialValue = displayHalves,
                     minValue = minVal,
                     maxValue = maxVal,
-                    onValueChange = { newDisplay ->
-                        if (newDisplay != displayValue) {
+                    onValueChange = { newHalves ->
+                        if (newHalves != displayHalves) {
+                            val value = newHalves / 2f
                             weightKg = if (isKg) {
-                                newDisplay
+                                value
                             } else {
-                                (newDisplay / 2.2046226218).roundToInt().coerceIn(KG_MIN, KG_MAX)
-                            }
+                                // Keep a little precision so lbs round-trips cleanly.
+                                ((value / LBS_PER_KG) * 10).roundToInt() / 10f
+                            }.coerceIn(KG_MIN.toFloat(), KG_MAX.toFloat())
                         }
                     }
                 )
@@ -243,7 +252,7 @@ fun WeightPickerDialog(
                 DialogActionButton(
                     text = confirmLabel,
                     background = WeightAccent,
-                    onClick = { onConfirm(weightKg.toFloat()) },
+                    onClick = { onConfirm(if (isKg) roundToHalf(weightKg) else weightKg) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -328,7 +337,10 @@ private fun DialogWeightRuler(
     val scope = rememberCoroutineScope()
     val originValue = remember { initialValue }
     val minorSpacingPx = with(density) { 8.dp.toPx() }
-    val unitSpacingPx = minorSpacingPx * SUB_TICKS_PER_UNIT
+    // Values are in half units, so one step is half of a whole unit (5 minor ticks).
+    val unitSpacingPx = minorSpacingPx * SUB_TICKS_PER_UNIT / 2
+    // Ticks are tenths of a whole unit; the origin may sit on a half (e.g. 65.5).
+    val originTenths = originValue * (SUB_TICKS_PER_UNIT / 2)
     val cursorWidthPx = with(density) { 12.dp.toPx() }
     val cursorHeightPx = with(density) { 88.dp.toPx() }
     val cursorRadiusPx = with(density) { 6.dp.toPx() }
@@ -419,8 +431,9 @@ private fun DialogWeightRuler(
                     for (si in firstSi..lastSi) {
                         val x = centerX + si * minorSpacingPx + offset
                         if (x < -minorSpacingPx || x > widthPx + minorSpacingPx) continue
-                        val isMajor = si % SUB_TICKS_PER_UNIT == 0
-                        val isMid = !isMajor && si % (SUB_TICKS_PER_UNIT / 2) == 0
+                        val tenths = originTenths + si
+                        val isMajor = tenths.mod(SUB_TICKS_PER_UNIT) == 0
+                        val isMid = !isMajor && tenths.mod(SUB_TICKS_PER_UNIT / 2) == 0
                         val tickH = when {
                             isMajor -> majorTickHeightPx
                             isMid -> midTickHeightPx
@@ -434,8 +447,8 @@ private fun DialogWeightRuler(
                             cap = StrokeCap.Round
                         )
                         if (isMajor && abs(x - centerX) > cursorClearancePx) {
-                            val tickLabel = originValue + si.floorDiv(SUB_TICKS_PER_UNIT)
-                            if (tickLabel in minValue..maxValue) {
+                            val tickLabel = tenths.floorDiv(SUB_TICKS_PER_UNIT)
+                            if (tickLabel * 2 in minValue..maxValue) {
                                 drawContext.canvas.nativeCanvas.drawText(
                                     tickLabel.toString(),
                                     x,

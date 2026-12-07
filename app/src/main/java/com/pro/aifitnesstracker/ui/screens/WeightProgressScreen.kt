@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsControllerCompat
 import com.pro.aifitnesstracker.R
+import com.pro.aifitnesstracker.ui.components.ChartRange
+import com.pro.aifitnesstracker.ui.components.RangeDropdownPill
 import com.pro.aifitnesstracker.ui.theme.AIFitnessTrackerTheme
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BackButtonBg
@@ -85,7 +87,10 @@ fun WeightProgressScreen(
     state: WeightTrackerState,
     onStateChange: (WeightTrackerState) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Shown as a tab inside Progress: no back header, and the range comes from the parent. */
+    embedded: Boolean = false,
+    rangeOverride: ChartRange? = null
 ) {
     var showRecentLogs by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf(WeightDialog.None) }
@@ -122,10 +127,11 @@ fun WeightProgressScreen(
         onDispose { controller?.isAppearanceLightStatusBars = previous }
     }
 
-    val recentPreview = state.logs.take(2)
-    val weekLogs = remember(state.logs) {
-        val weekAgo = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
-        state.logs.filter { it.loggedAtMillis >= weekAgo }.sortedBy { it.loggedAtMillis }
+    var rangeState by remember { mutableStateOf(ChartRange.Week) }
+    val range = rangeOverride ?: rangeState
+    val rangeLogs = remember(state.logs, range) {
+        val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(range.days.toLong())
+        state.logs.filter { it.loggedAtMillis >= since }.sortedBy { it.loggedAtMillis }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -144,8 +150,10 @@ fun WeightProgressScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
             ) {
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!embedded) Row(
+                    modifier = Modifier.padding(top = 8.dp, bottom = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -171,7 +179,7 @@ fun WeightProgressScreen(
                     )
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -207,32 +215,16 @@ fun WeightProgressScreen(
                         color = AssessmentTitleColor,
                         modifier = Modifier.weight(1f)
                     )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(TargetGreen)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.week),
-                            fontFamily = SourceSansPro,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = AssessmentTitleColor
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            painter = painterResource(R.drawable.ic_dropdown),
-                            contentDescription = null,
-                            tint = AssessmentTitleColor,
-                            modifier = Modifier.size(10.dp)
-                        )
-                    }
+                    if (rangeOverride == null) RangeDropdownPill(
+                        selected = range,
+                        onSelect = { rangeState = it },
+                        background = TargetGreen,
+                        contentColor = AssessmentTitleColor
+                    )
                 }
 
                 Spacer(Modifier.height(10.dp))
-                WeightProgressGraphCard(logs = weekLogs)
+                WeightProgressGraphCard(logs = rangeLogs, range = range)
 
                 Spacer(Modifier.height(22.dp))
                 Row(
@@ -257,7 +249,7 @@ fun WeightProgressScreen(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                if (recentPreview.isEmpty()) {
+                if (state.logs.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -274,7 +266,8 @@ fun WeightProgressScreen(
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        recentPreview.forEachIndexed { index, entry ->
+                        // Every log, newest first; the whole page scrolls so the list can grow.
+                        state.logs.forEachIndexed { index, entry ->
                             val previous = state.logs.getOrNull(index + 1)
                             WeightLogRow(
                                 entry = entry,
@@ -399,7 +392,7 @@ private fun WeightSummaryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_edit_pencil),
+                    painter = painterResource(R.drawable.edit_button),
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(11.dp)
@@ -418,7 +411,7 @@ private fun WeightSummaryCard(
 }
 
 @Composable
-private fun WeightProgressGraphCard(logs: List<WeightLogEntry>) {
+private fun WeightProgressGraphCard(logs: List<WeightLogEntry>, range: ChartRange) {
     val shape = RoundedCornerShape(22.dp)
     Box(
         modifier = Modifier
@@ -507,7 +500,11 @@ private fun WeightProgressGraphCard(logs: List<WeightLogEntry>) {
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = stringResource(
-                            R.string.weight_change_this_month,
+                            when (range) {
+                                ChartRange.Week -> R.string.weight_change_this_week
+                                ChartRange.Month -> R.string.weight_change_this_month
+                                ChartRange.Year -> R.string.weight_change_this_year
+                            },
                             formatSignedKg(delta)
                         ),
                         fontFamily = SourceSansPro,
@@ -573,7 +570,7 @@ fun WeightLogRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = buildString {
-                    append(entry.weightKg.toInt())
+                    append(formatKgShort(entry.weightKg))
                     append(stringResource(R.string.weight_unit_kg))
                 },
                 fontFamily = SourceSansPro,
@@ -594,7 +591,7 @@ fun WeightLogRow(
                     )
                     Spacer(Modifier.width(2.dp))
                     Text(
-                        text = "${compareToKg.toInt()}${stringResource(R.string.weight_unit_kg)}",
+                        text = "${formatKgShort(compareToKg)}${stringResource(R.string.weight_unit_kg)}",
                         fontFamily = SourceSansPro,
                         fontSize = 11.sp,
                         color = trendColor
@@ -683,4 +680,10 @@ private fun WeightProgressEmptyPreview() {
             onBack = {}
         )
     }
+}
+
+/** 65.5 -> "65.5", 66.0 -> "66" (half-kg logs keep their decimal). */
+internal fun formatKgShort(kg: Float): String {
+    val tenths = Math.round(kg * 10)
+    return if (tenths % 10 == 0) (tenths / 10).toString() else String.format(Locale.US, "%.1f", tenths / 10f)
 }

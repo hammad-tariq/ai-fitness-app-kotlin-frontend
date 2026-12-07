@@ -75,6 +75,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.pro.aifitnesstracker.R
+import com.pro.aifitnesstracker.ui.theme.ActionBlue
 import com.pro.aifitnesstracker.data.ClientIdStore
 import com.pro.aifitnesstracker.data.foodscan.FoodScanAnalyzeResult
 import com.pro.aifitnesstracker.data.foodscan.FoodScanApi
@@ -96,7 +97,9 @@ private sealed interface ScanFoodStep {
 @Composable
 fun ScanFoodScreen(
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** When set, the result's button becomes "Add to meal" and calls this instead of logging. */
+    onAddToMeal: (suspend (FoodScanAnalyzeResult) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -155,15 +158,23 @@ fun ScanFoodScreen(
                 result = current.result,
                 isSaving = isSaving,
                 onBack = { step = ScanFoodStep.Camera },
+                primaryButtonText = if (onAddToMeal != null) stringResource(R.string.add_to_meal) else null,
+                primaryButtonColor = if (onAddToMeal != null) ActionBlue else ScanPurple,
                 onAddToLog = {
                     if (isSaving) return@ScanFoodResultScreen
                     scope.launch {
                         isSaving = true
                         try {
-                            api.addToLog(current.result, clientId)
+                            if (onAddToMeal != null) {
+                                onAddToMeal(current.result)
+                            } else {
+                                api.addToLog(current.result, clientId)
+                            }
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.added_to_log),
+                                context.getString(
+                                    if (onAddToMeal != null) R.string.added_to_meal else R.string.added_to_log
+                                ),
                                 Toast.LENGTH_SHORT
                             ).show()
                             onBack()
@@ -540,7 +551,7 @@ private fun ScanLine(modifier: Modifier = Modifier) {
     }
 }
 
-private fun copyUriToCache(context: Context, uri: Uri): File? {
+internal fun copyUriToCache(context: Context, uri: Uri): File? {
     return try {
         val extension = context.contentResolver.getType(uri)?.substringAfter('/') ?: "jpg"
         val outFile = File(context.cacheDir, "food_gallery_${System.currentTimeMillis()}.$extension")

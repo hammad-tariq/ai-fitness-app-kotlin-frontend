@@ -58,7 +58,9 @@ fun ScanFoodResultScreen(
     isSaving: Boolean,
     onBack: () -> Unit,
     onAddToLog: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    primaryButtonText: String? = null,
+    primaryButtonColor: Color = ScanPurple
 ) {
     Box(
         modifier = modifier
@@ -127,10 +129,10 @@ fun ScanFoodResultScreen(
         }
 
         PrimaryButton(
-            text = stringResource(R.string.add_to_log),
+            text = primaryButtonText ?: stringResource(R.string.add_to_log),
             onClick = onAddToLog,
             enabled = !isSaving,
-            backgroundColor = ScanPurple,
+            backgroundColor = primaryButtonColor,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .align(Alignment.BottomCenter)

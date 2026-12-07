@@ -18,13 +18,27 @@ data class StepCounterUiState(
         get() = if (goal <= 0) 0f else (steps.toFloat() / goal).coerceIn(0f, 1f)
 
     val calories: Int
-        get() = (steps * 0.04f).roundToInt()
+        get() = StepMath.calories(steps)
 
     val distanceKm: Float
-        get() = steps * 0.00078f
+        get() = StepMath.distanceKm(steps)
 
     val activeMinutes: Int
         get() = (steps / 100f).roundToInt()
+}
+
+/** One place for step conversions so the tracker and the goal screen always agree. */
+object StepMath {
+    /**
+     * Average adult walking stride is ~0.75 m, so 6,000 steps ≈ 4.5 km
+     * (the commonly quoted range is 4.3–4.6 km).
+     */
+    const val KM_PER_STEP = 0.00075f
+    /** Rough walking burn of ~0.04 kcal per step (≈ 240 kcal for 6,000 steps). */
+    const val KCAL_PER_STEP = 0.04f
+
+    fun distanceKm(steps: Int): Float = steps * KM_PER_STEP
+    fun calories(steps: Int): Int = (steps * KCAL_PER_STEP).roundToInt()
 }
 
 object StepCounterTracker {

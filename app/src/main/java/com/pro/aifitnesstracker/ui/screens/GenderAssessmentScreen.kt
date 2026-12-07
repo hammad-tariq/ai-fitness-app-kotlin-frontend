@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
@@ -89,7 +92,7 @@ fun GenderAssessmentScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AssessmentBg)
+            .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F0FF))))
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp)
@@ -102,10 +105,11 @@ fun GenderAssessmentScreen(
 
             AssessmentHeader(
                 stepText = stringResource(R.string.assessment_step_2),
-                onBackClick = onBack
+                onBackClick = onBack,
+                titleAtStart = true
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
             Text(
                 text = stringResource(R.string.assessment_2_title),
@@ -116,82 +120,14 @@ fun GenderAssessmentScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.weight(0.6f))
 
-            // Male and Female cards
-            Gender.values().forEach { gender ->
-                val isSelected = selectedGender == gender
-                val cardShape = RoundedCornerShape(28.dp)
-
-                val animatedBg by animateColorAsState(
-                    targetValue = if (isSelected) Color.White else CardUnselectedBg,
-                    animationSpec = tween(durationMillis = 200),
-                    label = "genderCardBg"
+            Gender.entries.forEach { gender ->
+                GenderCard(
+                    gender = gender,
+                    selected = selectedGender == gender,
+                    onClick = { selectedGender = gender }
                 )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(148.dp)
-                        .clip(cardShape)
-                        .background(animatedBg)
-                        .then(
-                            if (isSelected) {
-                                Modifier.border(1.5.dp, BrandPrimary, cardShape)
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .clickable { selectedGender = gender }
-                ) {
-                    // Person image on right
-                    Image(
-                        painter = painterResource(gender.imageRes),
-                        contentDescription = stringResource(gender.titleRes),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .fillMaxHeight(),
-                        contentScale = ContentScale.FillHeight
-                    )
-
-                    // Text & icon on left
-                    Column(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(start = 22.dp, top = 20.dp, bottom = 20.dp),
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                painter = painterResource(gender.iconRes),
-                                contentDescription = null,
-                                tint = AssessmentTitleColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            Text(
-                                text = stringResource(gender.titleRes),
-                                fontFamily = SourceSansPro,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                color = AssessmentTitleColor
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        CustomRadioIndicator(
-                            isSelected = isSelected,
-                            selectedColor = BrandPrimary,
-                            unselectedBorderColor = RadioBorderUnselected
-                        )
-                    }
-                }
-
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
@@ -205,6 +141,91 @@ fun GenderAssessmentScreen(
                     .fillMaxWidth()
                     .padding(bottom = 20.dp)
             )
+        }
+    }
+}
+
+private val GenderCardHeight = 140.dp
+
+@Composable
+private fun GenderCard(gender: Gender, selected: Boolean, onClick: () -> Unit) {
+    val cardShape = RoundedCornerShape(26.dp)
+    val haloShape = RoundedCornerShape(30.dp)
+    val halo by animateColorAsState(
+        targetValue = if (selected) BrandPrimary.copy(alpha = 0.14f) else Color.Transparent,
+        animationSpec = tween(durationMillis = 200),
+        label = "genderHalo"
+    )
+    // Soft outer glow + thin border on the chosen card, like the design.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(haloShape)
+            .background(halo)
+            .padding(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(GenderCardHeight)
+                .clip(cardShape)
+                .background(CardUnselectedBg)
+                .then(if (selected) Modifier.border(1.dp, BrandPrimary, cardShape) else Modifier)
+                .clickable(onClick = onClick)
+        ) {
+            when (gender) {
+                // Upper-body cut-out: full card height, a little in from the edge.
+                Gender.Male -> Image(
+                    painter = painterResource(gender.imageRes),
+                    contentDescription = stringResource(gender.titleRes),
+                    contentScale = ContentScale.FillHeight,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp)
+                        .fillMaxHeight()
+                )
+                // Full-length photo: zoomed so only head to waist shows, like the design.
+                Gender.Female -> Image(
+                    painter = painterResource(gender.imageRes),
+                    contentDescription = stringResource(gender.titleRes),
+                    contentScale = ContentScale.FillHeight,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-16).dp, y = (-26).dp)
+                        .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                        .height(GenderCardHeight * 2.15f)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(start = 18.dp, top = 18.dp, bottom = 18.dp),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(gender.iconRes),
+                        contentDescription = null,
+                        tint = AssessmentTitleColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(gender.titleRes),
+                        fontFamily = SourceSansPro,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = AssessmentTitleColor
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                CustomRadioIndicator(
+                    isSelected = selected,
+                    selectedColor = AssessmentTitleColor,
+                    unselectedBorderColor = AssessmentTitleColor
+                )
+            }
         }
     }
 }

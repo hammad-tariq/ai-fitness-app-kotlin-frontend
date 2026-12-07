@@ -13,10 +13,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -35,6 +40,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,13 +64,17 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -71,6 +82,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.pro.aifitnesstracker.R
+import com.pro.aifitnesstracker.data.meal.MealPlanDay
+import com.pro.aifitnesstracker.data.meal.MealType
+import com.pro.aifitnesstracker.data.nutrition.WaterIntakeStore
+import com.pro.aifitnesstracker.data.nutrition.WaterReminder
 import com.pro.aifitnesstracker.steps.StepCounterTracker
 import com.pro.aifitnesstracker.steps.StepCounterUiState
 import com.pro.aifitnesstracker.ui.theme.AIFitnessTrackerTheme
@@ -87,12 +102,63 @@ private enum class WeightSetupStep {
     Target
 }
 
+private const val WorkoutTabIndex = 1
+private const val NutritionTabIndex = 2
+private const val ProgressTabIndex = 3
+private const val AiCoachTabIndex = 4
+
+/** Heights of the Home dashboard sections, worked out for this screen and font size. */
+internal data class DashboardSizes(
+    val hero: Dp,
+    val steps: Dp,
+    val miniCards: Dp,
+    val workouts: Dp,
+    val food: Dp,
+    /** Everything stacked, including headers and gaps. */
+    val total: Dp
+)
+
+/**
+ * Each section first gets what its text and buttons need (from the real font sizes, so a
+ * larger system font gets more room), then the space left on screen is shared out by weight.
+ * Pictures and charts stretch into that extra space; the food cards get the smallest share.
+ */
+internal fun dashboardSizes(available: Dp, layout: HomeLayout, density: Density): DashboardSizes =
+    with(density) {
+        /** Height of one line of text at [size] sp, following the system font scale. */
+        fun line(size: Float, lineHeight: Float = 1.3f): Float = (size * lineHeight).sp.toDp().value
+
+        val hero = 20f + line(13f) + line(16f) + 6f + 4f + 4f + line(12f) + 8f + (line(12f, 1.2f) + 12f) + 2f
+        val stepsLeft = maxOf(42f, line(14f) + line(12f)) + 8f + line(11f) + 10f
+        val stepsRight = layout.ringSize.value * 1.85f + line(11f, 1.2f)
+        val steps = 20f + maxOf(stepsLeft, stepsRight)
+        val mini = 10f + line(layout.miniTitle.value, 1f) + 4f + 8f + 18f +
+            line(layout.miniValue.value, 1f) + line(layout.miniCaption.value, 1f)
+        val workouts = 20f + line(12f, 1.17f) * 2 + line(12f) + 4f + maxOf(18f, line(10f, 1f) + 6f)
+        val food = 18f + line(12f) + line(11f, 1.27f) * 2 + 6f + (line(12f) + 12f) + 20f + 6f
+        val mins = listOf(hero, steps, mini, workouts, food)
+        val weights = listOf(1.2f, 0.9f, 1.3f, 1.1f, 0.5f)
+
+        val sectionTitle = line(layout.sectionTitle.value, 1.35f) + 4f
+        val fixed = layout.gap.value * 6 + 36f + sectionTitle * 2 + 10f
+        val extra = (available.value - fixed - mins.sum()).coerceAtLeast(0f)
+        val heights = mins.mapIndexed { i, min -> min + extra * weights[i] / weights.sum() }
+        DashboardSizes(
+            hero = heights[0].dp,
+            steps = heights[1].dp,
+            miniCards = heights[2].dp,
+            workouts = heights[3].dp,
+            food = heights[4].dp,
+            total = (fixed + heights.sum()).dp
+        )
+    }
+
 private data class HomeTab(
     @StringRes val labelRes: Int,
     @DrawableRes val iconRes: Int
 )
 
-private data class HomeLayout(
+internal data class HomeLayout(
     val gap: Dp,
     val clusterWidth: Dp,
     val ringSize: Dp,
@@ -122,6 +188,7 @@ private val homeWorkouts = listOf(
     HomeWorkout(R.string.yoga_flexibility, R.string.exercises_3, R.drawable.yoga, Color(0xFFA4C6A0), Color(0xFF8AB585), 0.50f)
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier
@@ -132,6 +199,30 @@ fun HomeScreen(
     var showWeightProgress by remember { mutableStateOf(false) }
     var showActivity by remember { mutableStateOf(false) }
     var showScanFood by remember { mutableStateOf(false) }
+    var showSleepTracker by remember { mutableStateOf(false) }
+    var showMealPlanner by remember { mutableStateOf(false) }
+    var mealPlannerDayIndex by remember { mutableIntStateOf(0) }
+    var nutritionDayIndex by remember { mutableIntStateOf(0) }
+    var showNutritionSheet by remember { mutableStateOf(false) }
+    var nutritionSheetPlan by remember { mutableStateOf<MealPlanDay?>(null) }
+    var addMealSheetType by remember { mutableStateOf<MealType?>(null) }
+    var mealPlannerEntry by remember { mutableStateOf<MealPlannerEntry?>(null) }
+    val nutritionDays = rememberPlannerDays()
+    var waterSettings by remember { mutableStateOf(WaterIntakeStore.settings(context)) }
+    var showEditWater by remember { mutableStateOf(false) }
+    var showExitScreen by remember { mutableStateOf(false) }
+    var workoutStack by remember { mutableStateOf(emptyList<WorkoutRoute>()) }
+    var showAssessment by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var profile by remember { mutableStateOf(WorkoutPlanStore.loadProfile(context)) }
+
+    /** Opens the meal planner straight on [entry] for the day selected in the Nutrition tab. */
+    fun openMealPlannerFrom(entry: MealPlannerEntry) {
+        showNutritionSheet = false
+        mealPlannerEntry = entry
+        mealPlannerDayIndex = nutritionDayIndex
+        showMealPlanner = true
+    }
     var weightSetupStep by remember { mutableStateOf(WeightSetupStep.None) }
     var pendingCurrentWeight by remember { mutableStateOf<Float?>(null) }
     var weightState by remember { mutableStateOf(WeightTrackerState()) }
@@ -235,7 +326,13 @@ fun HomeScreen(
     if (showActivity) {
         BackHandler { showActivity = false }
         ActivityScreen(
-            onBack = { showActivity = false }
+            onBack = { showActivity = false },
+            stepState = stepState,
+            // Start Workout jumps to the Workout tab to pick a session.
+            onStartWorkout = {
+                showActivity = false
+                selectedTab = WorkoutTabIndex
+            }
         )
         return
     }
@@ -243,6 +340,113 @@ fun HomeScreen(
         BackHandler { showScanFood = false }
         ScanFoodHomeScreen(onBack = { showScanFood = false })
         return
+    }
+    if (showSleepTracker) {
+        BackHandler { showSleepTracker = false }
+        SleepTrackerScreen(onBack = { showSleepTracker = false })
+        return
+    }
+    if (showMealPlanner) {
+        fun closeMealPlanner() {
+            showMealPlanner = false
+            mealPlannerEntry = null
+        }
+        BackHandler { closeMealPlanner() }
+        MealPlannerContent(
+            onBack = { closeMealPlanner() },
+            initialDayIndex = mealPlannerDayIndex,
+            // Opened from the Nutrition tab: go straight back there once a meal is added.
+            onMealAdded = if (selectedTab == NutritionTabIndex) {
+                { dayIndex ->
+                    dayIndex?.let { nutritionDayIndex = it }
+                    closeMealPlanner()
+                }
+            } else {
+                null
+            },
+            entry = mealPlannerEntry
+        )
+        return
+    }
+    val workoutPlan = remember(profile) { profile?.let { buildWorkoutPlan(it) } }
+    // Re-read finished sessions whenever a workout flow closes.
+    val planCard = remember(profile, workoutStack.isEmpty()) {
+        PlanCardState(
+            plan = workoutPlan,
+            week = profile?.let { WorkoutPlanStore.weekNumber(it) } ?: 1,
+            completed = WorkoutPlanStore.completedThisWeek(context)
+        )
+    }
+    // Calories use the real body weight: latest log, else the tracker value, else the assessment answer.
+    LaunchedEffect(profile, weightState) {
+        val kg = weightState.logs.firstOrNull()?.weightKg
+            ?: weightState.currentWeightKg
+            ?: profile?.weightKg?.toFloat()
+        if (kg != null) UserBody.weightKg = kg
+    }
+    fun openPlanSession(index: Int) {
+        workoutStack = listOf(WorkoutRoute.PlanSession(index))
+    }
+    if (showAssessment) {
+        AssessmentFlow(
+            onFinish = { answers ->
+                WorkoutPlanStore.saveProfile(context, answers)
+                profile = answers
+                showAssessment = false
+            },
+            onExit = { showAssessment = false }
+        )
+        return
+    }
+    if (workoutStack.isNotEmpty()) {
+        WorkoutFlowHost(
+            stack = workoutStack,
+            onStackChange = { workoutStack = it }
+        )
+        return
+    }
+    if (showSettings) {
+        SettingsScreen(
+            stepGoal = stepState.goal,
+            onEditStepGoal = { showStepsDaily = true },
+            onOpenWorkoutSetting = { workoutStack = listOf(WorkoutRoute.Settings) },
+            onBack = { showSettings = false }
+        )
+        return
+    }
+    if (showExitScreen) {
+        BackHandler { showExitScreen = false }
+        ExitScreen(
+            weightState = weightState,
+            planCard = planCard,
+            onBackToHome = { showExitScreen = false },
+            onTakeAssessment = {
+                showExitScreen = false
+                showAssessment = true
+            },
+            onOpenSession = {
+                showExitScreen = false
+                openPlanSession(it)
+            },
+            onOpenWeightProgress = {
+                showExitScreen = false
+                openWeightActivity()
+            },
+            onOpenActivity = {
+                showExitScreen = false
+                showActivity = true
+            },
+            onOpenSleepTracker = {
+                showExitScreen = false
+                showSleepTracker = true
+            },
+            onLeave = { (context as? Activity)?.finish() }
+        )
+        return
+    }
+    // Back on another tab returns to Home; back on Home asks before leaving the app.
+    BackHandler {
+        if (selectedTab != 0) selectedTab = 0 else showExitScreen = true
     }
     val tabs = listOf(
         HomeTab(R.string.nav_home, R.drawable.home),
@@ -269,19 +473,79 @@ fun HomeScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            HomeDashboard(
-                onSetDailyGoal = { showStepsDaily = true },
-                onOpenWeightProgress = { openWeightActivity() },
-                onOpenActivity = { showActivity = true },
-                onOpenScanFood = { showScanFood = true },
-                weightState = weightState,
-                stepState = stepState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
-            )
-            Row(
+            if (selectedTab == AiCoachTabIndex) {
+                AiCoachScreen(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+            } else if (selectedTab == WorkoutTabIndex) {
+                WorkoutScreen(
+                    onOpenFocusArea = { workoutStack = listOf(WorkoutRoute.FocusAreaList(it)) },
+                    onOpenPickForYou = { workoutStack = listOf(WorkoutRoute.PickForYou) },
+                    onOpenProgram = { workoutStack = listOf(WorkoutRoute.Program(it)) },
+                    onOpenWarmups = { workoutStack = listOf(WorkoutRoute.Warmups) },
+                    onOpenCreateYourOwn = { workoutStack = listOf(WorkoutRoute.CreateYourOwn) },
+                    onOpenSettings = { showSettings = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+            } else if (selectedTab == ProgressTabIndex) {
+                ProgressScreen(
+                    weightState = weightState,
+                    onWeightStateChange = { weightState = it },
+                    stepState = stepState,
+                    onStartWorkout = { selectedTab = WorkoutTabIndex },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+            } else if (selectedTab == NutritionTabIndex) {
+                NutritionScreen(
+                    selectedDayIndex = nutritionDayIndex,
+                    onSelectDay = { nutritionDayIndex = it },
+                    onOpenScanFood = { showScanFood = true },
+                    onOpenMealPlanner = { dayIndex ->
+                        mealPlannerDayIndex = dayIndex
+                        showMealPlanner = true
+                    },
+                    onEditDailyNutrition = { plan ->
+                        nutritionSheetPlan = plan
+                        showNutritionSheet = true
+                    },
+                    waterSettings = waterSettings,
+                    onEditWater = { showEditWater = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+            } else {
+                HomeDashboard(
+                    onSetDailyGoal = { showStepsDaily = true },
+                    onOpenWeightProgress = { openWeightActivity() },
+                    onOpenActivity = { showActivity = true },
+                    onOpenScanFood = { showScanFood = true },
+                    onOpenSleepTracker = { showSleepTracker = true },
+                    onOpenProgram = { workoutStack = listOf(WorkoutRoute.Program(it)) },
+                    planCard = planCard,
+                    onTakeAssessment = { showAssessment = true },
+                    onOpenSession = ::openPlanSession,
+                    onOpenSettings = { showSettings = true },
+                    onOpenMealPlanner = {
+                        mealPlannerDayIndex = 0
+                        showMealPlanner = true
+                    },
+                    weightState = weightState,
+                    stepState = stepState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                )
+            }
+            // Hide the tab bar while typing so the coach input sits right above the keyboard.
+            if (!WindowInsets.isImeVisible) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White)
@@ -314,6 +578,39 @@ fun HomeScreen(
                 }
             }
         }
+
+        DailyNutritionSheet(
+            visible = showNutritionSheet && selectedTab == NutritionTabIndex,
+            plan = nutritionSheetPlan,
+            onDismiss = { showNutritionSheet = false },
+            onAddMeal = { type ->
+                showNutritionSheet = false
+                addMealSheetType = type
+            },
+            onOpenMeal = { type -> openMealPlannerFrom(MealPlannerEntry(AddMealOption.ChooseRecipe, type)) }
+        )
+
+        EditWaterSheet(
+            visible = showEditWater && selectedTab == NutritionTabIndex,
+            settings = waterSettings,
+            onDismiss = { showEditWater = false },
+            onSave = { updated ->
+                waterSettings = WaterIntakeStore.saveSettings(context, updated)
+                WaterReminder.apply(context, waterSettings.remindersOn)
+                showEditWater = false
+            }
+        )
+
+        // Nutrition → Add a meal → Choose a Recipe / Create Your Own Meal.
+        AddMealSheet(
+            mealType = addMealSheetType.takeIf { selectedTab == NutritionTabIndex },
+            dayLabel = nutritionDays[nutritionDayIndex.coerceIn(nutritionDays.indices)].shortLabel,
+            onDismiss = { addMealSheetType = null },
+            onContinue = { option, type ->
+                addMealSheetType = null
+                openMealPlannerFrom(MealPlannerEntry(option, type))
+            }
+        )
 
         if (weightSetupStep != WeightSetupStep.None) {
             WeightPickerDialog(
@@ -356,6 +653,13 @@ private fun HomeDashboard(
     onOpenWeightProgress: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenScanFood: () -> Unit,
+    onOpenSleepTracker: () -> Unit,
+    onOpenMealPlanner: () -> Unit,
+    onOpenProgram: (String) -> Unit,
+    planCard: PlanCardState,
+    onTakeAssessment: () -> Unit,
+    onOpenSession: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
     weightState: WeightTrackerState,
     stepState: StepCounterUiState,
     modifier: Modifier = Modifier
@@ -376,8 +680,17 @@ private fun HomeDashboard(
                 sectionTitle = (14f * scale).sp
             )
         }
+        val density = LocalDensity.current
+        val sizes = remember(maxHeight, layout, density) {
+            dashboardSizes(available = maxHeight, layout = layout, density = density)
+        }
+        // Normally everything fits and this does not scroll. Only on a very small screen with a
+        // very large system font is the page allowed to scroll instead of cutting buttons off.
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .height(maxOf(maxHeight, sizes.total))
         ) {
             Spacer(modifier = Modifier.height(layout.gap))
             Row(
@@ -404,7 +717,8 @@ private fun HomeDashboard(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(BrandPrimary),
+                        .background(BrandPrimary)
+                        .clickable(onClick = onOpenSettings),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -418,9 +732,12 @@ private fun HomeDashboard(
 
             Spacer(modifier = Modifier.height(layout.gap))
             HeroWorkoutCard(
+                card = planCard,
+                onTakeAssessment = onTakeAssessment,
+                onOpenSession = onOpenSession,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1.15f)
+                    .height(sizes.hero)
             )
 
             Spacer(modifier = Modifier.height(layout.gap))
@@ -439,14 +756,14 @@ private fun HomeDashboard(
                 onSetDailyGoal = onSetDailyGoal,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.95f)
+                    .height(sizes.steps)
             )
 
             Spacer(modifier = Modifier.height(layout.gap))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1.05f),
+                    .height(sizes.miniCards),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 WeightProgressMiniCard(
@@ -460,7 +777,11 @@ private fun HomeDashboard(
                     onClick = onOpenActivity,
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
-                SleepMiniCard(layout = layout, modifier = Modifier.weight(1f).fillMaxHeight())
+                SleepMiniCard(
+                    layout = layout,
+                    onClick = onOpenSleepTracker,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
             }
 
             Spacer(modifier = Modifier.height(layout.gap))
@@ -477,10 +798,10 @@ private fun HomeDashboard(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.9f),
+                    .height(sizes.workouts),
                 horizontalArrangement = Arrangement.spacedBy(workoutGap)
             ) {
-                items(homeWorkouts, key = { it.titleRes }) { workout ->
+                itemsIndexed(homeWorkouts, key = { _, w -> w.titleRes }) { index, workout ->
                     WorkoutSeriesCard(
                         title = stringResource(workout.titleRes),
                         subtitle = stringResource(workout.countRes),
@@ -488,6 +809,7 @@ private fun HomeDashboard(
                         buttonColor = workout.buttonColor,
                         imageRes = workout.imageRes,
                         imageFraction = workout.imageFraction,
+                        onStart = { WorkoutCatalog.programs.getOrNull(index)?.let { onOpenProgram(it.id) } },
                         modifier = Modifier
                             .fillParentMaxHeight()
                             .width(workoutCardWidth)
@@ -499,8 +821,8 @@ private fun HomeDashboard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1.28f)
-                    .padding(bottom = 2.dp),
+                    .height(sizes.food)
+                    .padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FoodActionCard(
@@ -509,6 +831,7 @@ private fun HomeDashboard(
                     button = stringResource(R.string.scan_now),
                     buttonIconRes = R.drawable.scan_now,
                     imageRes = R.drawable.scan_food,
+                    imageWidthFraction = 0.42f,
                     onClick = onOpenScanFood,
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
@@ -518,6 +841,8 @@ private fun HomeDashboard(
                     button = stringResource(R.string.plan_now),
                     buttonIconRes = R.drawable.plan_now,
                     imageRes = R.drawable.meal_planner,
+                    imageWidthFraction = 0.49f,
+                    onClick = onOpenMealPlanner,
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }
@@ -527,21 +852,37 @@ private fun HomeDashboard(
 }
 
 @Composable
-private fun HeroWorkoutCard(modifier: Modifier = Modifier) {
-    Box(
+internal fun HeroWorkoutCard(
+    card: PlanCardState,
+    onTakeAssessment: () -> Unit,
+    onOpenSession: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val plan = card.plan
+    val next = card.next
+    val total = plan?.sessions?.size ?: 0
+    BoxWithConstraints(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.linearGradient(listOf(Color(0xFFD4C8FF), Color(0xFFB7A4FF)))
             )
+            .clickable {
+                when {
+                    plan == null -> onTakeAssessment()
+                    else -> onOpenSession(next?.index ?: 0)
+                }
+            }
     ) {
+        // Picture takes about a third of the card on any screen width; text stays clear of it.
+        val imageWidth = maxWidth * 0.34f
         Image(
             painter = painterResource(R.drawable.main_screen_work),
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .fillMaxHeight()
-                .width(130.dp)
+                .width(imageWidth)
                 .offset(x = 8.dp),
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter
@@ -551,15 +892,25 @@ private fun HeroWorkoutCard(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
         ) {
-            Column(modifier = Modifier.padding(end = 108.dp)) {
+            Column(modifier = Modifier.padding(end = imageWidth * 0.83f)) {
                 Text(
-                    text = stringResource(R.string.series_workout),
+                    text = if (plan == null) {
+                        stringResource(R.string.plan_card_label_empty)
+                    } else {
+                        stringResource(R.string.plan_card_label, plan.name, card.week)
+                    },
                     fontFamily = SourceSansPro,
-                    fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.95f)
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.95f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.upper_strength),
+                    text = when {
+                        plan == null -> stringResource(R.string.plan_card_title_empty)
+                        next == null -> stringResource(R.string.plan_card_week_done)
+                        else -> next.title
+                    },
                     fontFamily = SourceSansPro,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
@@ -568,28 +919,48 @@ private fun HeroWorkoutCard(modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.35f))
-                ) {
+                if (plan == null) {
+                    Text(
+                        text = stringResource(R.string.plan_card_sub_empty),
+                        fontFamily = SourceSansPro,
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp,
+                        color = Color.White
+                    )
+                } else {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.125f)
-                            .fillMaxHeight()
+                            .fillMaxWidth()
+                            .height(4.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White)
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Row {
-                    Text("25min", fontFamily = SourceSansPro, fontSize = 10.sp, color = Color.White)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("412kcal", fontFamily = SourceSansPro, fontSize = 10.sp, color = Color.White)
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text("1/8", fontFamily = SourceSansPro, fontSize = 10.sp, color = Color.White)
+                            .background(Color.White.copy(alpha = 0.35f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(if (total > 0) card.done / total.toFloat() else 0f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row {
+                        if (next != null) {
+                            Text("${next.minutes}min", fontFamily = SourceSansPro, fontSize = 12.sp, color = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("${next.kcal}kcal", fontFamily = SourceSansPro, fontSize = 12.sp, color = Color.White)
+                        } else {
+                            Text(
+                                stringResource(R.string.plan_card_sessions_done, total),
+                                fontFamily = SourceSansPro,
+                                fontSize = 12.sp,
+                                color = Color.White
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        // Sessions finished this week, e.g. "1/4".
+                        Text("${card.done}/$total", fontFamily = SourceSansPro, fontSize = 12.sp, color = Color.White)
+                    }
                 }
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -598,11 +969,23 @@ private fun HeroWorkoutCard(modifier: Modifier = Modifier) {
                     .padding(bottom = 2.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(ActionBlue)
-                    .clickable { }
+                    .clickable {
+                        when {
+                            plan == null -> onTakeAssessment()
+                            else -> onOpenSession(next?.index ?: 0)
+                        }
+                    }
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.continue_workout),
+                    text = stringResource(
+                        when {
+                            plan == null -> R.string.take_assessment
+                            next == null -> R.string.train_again
+                            card.done == 0 -> R.string.start_workout
+                            else -> R.string.continue_workout
+                        }
+                    ),
                     fontFamily = SourceSansPro,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
@@ -667,7 +1050,7 @@ private fun StepCounterCard(
                     Text(
                         text = stringResource(R.string.steps_daily),
                         fontFamily = SourceSansPro,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         color = TextSecondary
                     )
                 }
@@ -689,14 +1072,8 @@ private fun StepCounterCard(
                 )
             }
         }
-        StepStatsCluster(
-            ringSize = ringSize,
-            stepState = stepState,
-            modifier = Modifier
-                .width(clusterWidth)
-                .fillMaxHeight()
-                .heightIn(min = 96.dp)
-        )
+        StepStatsCluster(ringSize = ringSize, stepState = stepState)
+
     }
 }
 
@@ -709,69 +1086,82 @@ private fun StepStatsCluster(
     val minutesProgress = (stepState.activeMinutes / 60f).coerceIn(0f, 1f)
     val calorieProgress = (stepState.calories / 400f).coerceIn(0f, 1f)
     val distanceProgress = (stepState.distanceKm / 5f).coerceIn(0f, 1f)
-    Box(modifier = modifier) {
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            RingIcon(
-                iconRes = R.drawable.loading,
-                progress = minutesProgress,
-                ringColor = Color(0xFF3DDC84),
-                trackColor = Color(0xFFD9F6E6),
-                size = ringSize,
-                iconSize = 14.dp
-            )
-            Text(
-                text = stringResource(R.string.step_active_minutes, stepState.activeMinutes),
-                fontFamily = SourceSansPro,
-                fontSize = 9.sp,
-                color = TextSecondary
-            )
-        }
-        Column(
+    // Tight triangle like the design: kcal ring in the middle and raised,
+    // minutes ring bottom-left and distance ring bottom-right, labels under each ring.
+    val column = ringSize + 12.dp
+    val step = ringSize * 1.15f
+    val rise = ringSize * 0.85f
+    Box(
+        modifier = modifier.size(
+            width = column + step * 2,
+            height = ringSize + rise + 14.dp
+        )
+    ) {
+        StatRing(
+            iconRes = R.drawable.loading,
+            progress = minutesProgress,
+            ringColor = Color(0xFF8FB339),
+            trackColor = Color(0xFFE8F1D6),
+            ringSize = ringSize,
+            label = stringResource(R.string.step_active_minutes, stepState.activeMinutes),
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(x = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            RingIcon(
-                iconRes = R.drawable.fire,
-                progress = calorieProgress,
-                ringColor = Color(0xFF3DDC84),
-                trackColor = Color(0xFFD9F6E6),
-                size = ringSize + 2.dp,
-                iconSize = 14.dp
-            )
-            Text(
-                text = stringResource(R.string.step_kcal_short, stepState.calories),
-                fontFamily = SourceSansPro,
-                fontSize = 9.sp,
-                color = TextSecondary
-            )
-        }
-        Column(
-            modifier = Modifier.align(Alignment.BottomEnd),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            RingIcon(
-                iconRes = R.drawable.pin,
-                progress = distanceProgress,
-                ringColor = Color(0xFFFF8A4C),
-                trackColor = Color(0xFFFFE4D4),
-                size = ringSize,
-                iconSize = 14.dp
-            )
-            Text(
-                text = stringResource(R.string.step_km_short, stepState.distanceKm),
-                fontFamily = SourceSansPro,
-                fontSize = 9.sp,
-                color = TextSecondary
-            )
-        }
+                .width(column)
+                .offset(y = rise)
+        )
+        StatRing(
+            iconRes = R.drawable.fire,
+            progress = calorieProgress,
+            ringColor = Color(0xFFE36BE0),
+            trackColor = Color(0xFFF8DDF7),
+            ringSize = ringSize,
+            label = stringResource(R.string.step_kcal_short, stepState.calories),
+            modifier = Modifier
+                .width(column)
+                .offset(x = step)
+        )
+        StatRing(
+            iconRes = R.drawable.pin,
+            progress = distanceProgress,
+            ringColor = Color(0xFFFF8A4C),
+            trackColor = Color(0xFFFFE4D4),
+            ringSize = ringSize,
+            label = stringResource(R.string.step_km_short, stepState.distanceKm),
+            modifier = Modifier
+                .width(column)
+                .offset(x = step * 2, y = rise)
+        )
     }
 }
 
+@Composable
+private fun StatRing(
+    @DrawableRes iconRes: Int,
+    progress: Float,
+    ringColor: Color,
+    trackColor: Color,
+    ringSize: Dp,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        RingIcon(
+            iconRes = iconRes,
+            progress = progress,
+            ringColor = ringColor,
+            trackColor = trackColor,
+            size = ringSize,
+            iconSize = ringSize * 0.42f
+        )
+        Text(
+            text = label,
+            fontFamily = SourceSansPro,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            color = AssessmentTitleColor,
+            maxLines = 1
+        )
+    }
+}
 @Composable
 private fun RingIcon(
     @DrawableRes iconRes: Int,
@@ -864,7 +1254,7 @@ private fun MiniStatCard(
 }
 
 @Composable
-private fun WeightProgressMiniCard(
+internal fun WeightProgressMiniCard(
     layout: HomeLayout,
     weightState: WeightTrackerState,
     onClick: () -> Unit,
@@ -941,7 +1331,7 @@ private fun WeightProgressMiniCard(
 }
 
 @Composable
-private fun ActivityMiniCard(
+internal fun ActivityMiniCard(
     layout: HomeLayout,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -991,8 +1381,9 @@ private fun ActivityMiniCard(
 }
 
 @Composable
-private fun SleepMiniCard(
+internal fun SleepMiniCard(
     layout: HomeLayout,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     MiniStatCard(
@@ -1000,7 +1391,7 @@ private fun SleepMiniCard(
         iconRes = R.drawable.sleep_tracker,
         panelColor = Color(0xFFDDF6F0),
         layout = layout,
-        modifier = modifier
+        modifier = modifier.clickable(onClick = onClick)
     ) {
         Text(
             text = "Sleep & Recovery",
@@ -1049,6 +1440,7 @@ private fun WorkoutSeriesCard(
     buttonColor: Color,
     @DrawableRes imageRes: Int,
     imageFraction: Float,
+    onStart: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -1102,7 +1494,7 @@ private fun WorkoutSeriesCard(
                 Text(
                     text = subtitle,
                     fontFamily = SourceSansPro,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = Color.White.copy(alpha = 0.95f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1110,11 +1502,12 @@ private fun WorkoutSeriesCard(
             }
             Box(
                 modifier = Modifier
-                    .height(18.dp)
+                    // Grows with the system font size instead of clipping the label.
+                    .heightIn(min = 18.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(buttonColor)
-                    .clickable { }
-                    .padding(horizontal = 10.dp),
+                    .clickable(onClick = onStart)
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1131,45 +1524,39 @@ private fun WorkoutSeriesCard(
 }
 
 @Composable
-private fun FoodActionCard(
+internal fun FoodActionCard(
     title: String,
     subtitle: String,
     button: String,
     @DrawableRes buttonIconRes: Int,
     @DrawableRes imageRes: Int,
     modifier: Modifier = Modifier,
+    /** Image width as a share of the card; height follows the picture's own aspect ratio. */
+    imageWidthFraction: Float = 0.45f,
     onClick: (() -> Unit)? = null
 ) {
     val cardShape = RoundedCornerShape(16.dp)
-    Box(
+    Layout(
         modifier = modifier
+            // A clearer lift plus a hairline outline so the white card stands off the light page.
             .shadow(
-                elevation = 10.dp,
+                elevation = 12.dp,
                 shape = cardShape,
-                ambientColor = Color(0x26000000),
-                spotColor = Color(0x1A000000)
+                ambientColor = Color(0x40000000),
+                spotColor = Color(0x59000000)
             )
             .clip(cardShape)
             .background(Color.White)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-    ) {
-        Image(
-            painter = painterResource(imageRes),
-            contentDescription = null,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .fillMaxWidth(0.48f)
-                .fillMaxHeight(0.42f)
-                .clip(RoundedCornerShape(topEnd = 16.dp, bottomStart = 18.dp)),
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.TopEnd
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(start = 10.dp, end = 10.dp, bottom = 12.dp, top = 6.dp)
-        ) {
+            .border(1.dp, Color(0xFFE4E4EC), cardShape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        content = {
+            // The PNGs are already cut to sit in the card's top-right corner, so show them whole.
+            Image(
+                painter = painterResource(imageRes),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.TopEnd
+            )
             Text(
                 title,
                 fontFamily = SourceSansPro,
@@ -1179,18 +1566,67 @@ private fun FoodActionCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            FoodCardBody(subtitle = subtitle, button = button, buttonIconRes = buttonIconRes, onClick = onClick)
+        }
+    ) { measurables, constraints ->
+        val (imageM, titleM, bodyM) = measurables
+        val padH = 10.dp.roundToPx()
+        val padBottom = 12.dp.roundToPx()
+        val padTop = 6.dp.roundToPx()
+        val width = constraints.maxWidth
+        val textConstraints = Constraints(maxWidth = (width - padH * 2).coerceAtLeast(0))
+        val body = bodyM.measure(textConstraints)
+        val titleP = titleM.measure(textConstraints)
+        val height = if (constraints.hasBoundedHeight) {
+            constraints.maxHeight
+        } else {
+            body.height + titleP.height + padBottom + padTop
+        }
+        // The picture may sit beside the short title, but stops above the subtitle so it
+        // never covers it; on a short card it shrinks (keeping its shape) instead.
+        val imageMaxHeight = (height - body.height - padBottom).coerceAtLeast(0)
+        val image = imageM.measure(
+            Constraints(
+                maxWidth = (width * imageWidthFraction).toInt(),
+                maxHeight = imageMaxHeight
+            )
+        )
+        layout(width, height) {
+            image.placeRelative(width - image.width, 0)
+            val bodyY = height - padBottom - body.height
+            body.placeRelative(padH, bodyY)
+            titleP.placeRelative(padH, bodyY - titleP.height)
+        }
+    }
+}
+
+/** Subtitle and action button at the bottom of a [FoodActionCard]. */
+@Composable
+private fun FoodCardBody(
+    subtitle: String,
+    button: String,
+    @DrawableRes buttonIconRes: Int,
+    onClick: (() -> Unit)?
+) {
+        Column {
             Text(
                 subtitle,
                 fontFamily = SourceSansPro,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 color = TextSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                lineHeight = 11.sp
+                lineHeight = 14.sp
             )
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = RoundedCornerShape(10.dp),
+                        ambientColor = ActionBlue,
+                        spotColor = ActionBlue
+                    )
                     .clip(RoundedCornerShape(10.dp))
                     .background(ActionBlue)
                     .clickable(enabled = onClick != null) { onClick?.invoke() }
@@ -1215,7 +1651,6 @@ private fun FoodActionCard(
                 )
             }
         }
-    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)

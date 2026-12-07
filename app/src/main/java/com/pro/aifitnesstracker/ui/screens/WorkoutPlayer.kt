@@ -1,0 +1,489 @@
+package com.pro.aifitnesstracker.ui.screens
+
+import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pro.aifitnesstracker.R
+import com.pro.aifitnesstracker.data.workout.WorkoutLog
+import com.pro.aifitnesstracker.data.workout.WorkoutLogStore
+import com.pro.aifitnesstracker.data.workout.WorkoutSettings
+import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
+import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
+import java.util.Locale
+
+enum class PlayerPhase { Ready, Work, Rest, Done }
+
+/** Progress through a workout; kept by the flow host so it survives opening Instruction / Setting. */
+data class PlayerState(
+    val title: String,
+    val exercises: List<Exercise>,
+    val sets: Int = DefaultSets,
+    /** Plan session being played, recorded as done when the workout finishes. */
+    val planSessionIndex: Int? = null,
+    val step: Int = 0,
+    val phase: PlayerPhase = PlayerPhase.Ready,
+    val remaining: Int,
+    val phaseLength: Int,
+    val paused: Boolean = false,
+    /** Identifies this run in the workout log (Activity screen). */
+    val startedAtMillis: Long = System.currentTimeMillis()
+) {
+    /** One step = one set of one exercise. */
+    val stepCount: Int get() = exercises.size * sets
+    val exercise: Exercise? get() = exercises.getOrNull((step / sets).coerceIn(exercises.indices))
+    val set: Int get() = step % sets + 1
+
+    /** Sets fully finished: the current one counts once its work time is over. */
+    val doneSteps: Int get() = when (phase) {
+        PlayerPhase.Ready -> 0
+        PlayerPhase.Work -> step
+        PlayerPhase.Rest -> step + 1
+        PlayerPhase.Done -> stepCount
+    }
+
+    /** Snapshot for the Activity screen's workout history. */
+    fun toLog(): WorkoutLog {
+        val finished = (0 until doneSteps).mapNotNull { exercises.getOrNull(it / sets) }
+        return WorkoutLog(
+            startedAtMillis = startedAtMillis,
+            title = title,
+            exerciseCount = exercises.size,
+            sets = sets,
+            doneSteps = doneSteps,
+            totalSteps = stepCount,
+            currentExercise = exercise?.name.orEmpty(),
+            currentSet = set,
+            currentExerciseNumber = (step / sets).coerceIn(exercises.indices) + 1,
+            activeSeconds = finished.sumOf { it.seconds },
+            kcal = finished.sumOf { it.kcalPerSet().toDouble() }.toInt(),
+            completed = phase == PlayerPhase.Done
+        )
+    }
+
+    companion object {
+        fun start(
+            title: String,
+            exercises: List<Exercise>,
+            settings: WorkoutSettings,
+            sets: Int = DefaultSets,
+            planSessionIndex: Int? = null
+        ) = PlayerState(
+            title = title,
+            exercises = exercises,
+            sets = sets,
+            planSessionIndex = planSessionIndex,
+            remaining = settings.countdownSeconds,
+            phaseLength = settings.countdownSeconds
+        )
+    }
+}
+
+private fun PlayerState.work(step: Int): PlayerState {
+    val s = copy(step = step, phase = PlayerPhase.Work, paused = false)
+    val seconds = s.exercise?.seconds ?: 30
+    return s.copy(remaining = seconds, phaseLength = seconds)
+}
+
+/** Moves to the next phase (also used by Skip). */
+private fun PlayerState.advance(settings: WorkoutSettings): PlayerState = when (phase) {
+    PlayerPhase.Ready -> work(0)
+    PlayerPhase.Work -> when {
+        step >= stepCount - 1 -> copy(phase = PlayerPhase.Done, remaining = 0, paused = false)
+        settings.restSeconds > 0 -> copy(
+            phase = PlayerPhase.Rest,
+            remaining = settings.restSeconds,
+            phaseLength = settings.restSeconds,
+            paused = false
+        )
+        else -> work(step + 1)
+    }
+    PlayerPhase.Rest -> work(step + 1)
+    PlayerPhase.Done -> this
+}
+
+private fun PlayerState.previous(): PlayerState = when (phase) {
+    PlayerPhase.Rest -> work(step)
+    else -> work((step - 1).coerceAtLeast(0))
+}
+
+private fun formatClock(seconds: Int) = "%02d:%02d".format(seconds / 60, seconds % 60)
+
+/** Beeps and optional spoken counting, respecting Mute / volume / Auto Counting. */
+private class WorkoutCues(context: Context) {
+    private var ttsReady = false
+    private val tts = TextToSpeech(context.applicationContext) { status ->
+        ttsReady = status == TextToSpeech.SUCCESS
+    }.also { it.language = Locale.getDefault() }
+    private var tone: ToneGenerator? = null
+    private var toneVolume = -1
+
+    private fun toneFor(volume: Float): ToneGenerator? {
+        val v = (volume * 100).toInt().coerceIn(0, 100)
+        if (v != toneVolume) {
+            tone?.release()
+            tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, v) }.getOrNull()
+            toneVolume = v
+        }
+        return tone
+    }
+
+    fun countdown(settings: WorkoutSettings, secondsLeft: Int) {
+        if (settings.muted) return
+        if (settings.autoCounting && ttsReady) speak(settings, secondsLeft.toString())
+        else toneFor(settings.volume)?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+    }
+
+    fun phaseStart(settings: WorkoutSettings, text: String) {
+        if (settings.muted) return
+        if (settings.autoCounting && ttsReady) speak(settings, text)
+        else toneFor(settings.volume)?.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
+    }
+
+    private fun speak(settings: WorkoutSettings, text: String) {
+        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, settings.volume) }
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, text)
+    }
+
+    fun release() {
+        tts.stop()
+        tts.shutdown()
+        tone?.release()
+    }
+}
+
+@Composable
+internal fun ColumnScope.WorkoutPlayerScreen(
+    state: PlayerState,
+    settings: WorkoutSettings,
+    onStateChange: (PlayerState) -> Unit,
+    onSettingsChange: (WorkoutSettings) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenInstruction: (Exercise) -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val cues = remember { WorkoutCues(context) }
+    DisposableEffect(Unit) { onDispose { cues.release() } }
+    var showMusic by remember { mutableStateOf(false) }
+    val exercise = state.exercise
+
+    // Keep fetching the coming exercises' videos (paused while the player itself is loading).
+    val upcoming = remember(state.step / state.sets) {
+        state.exercises.drop((state.step / state.sets).coerceAtLeast(0))
+    }
+    PreloadExerciseMedia(upcoming)
+
+    // One tick per second while running.
+    LaunchedEffect(state.phase, state.step, state.remaining, state.paused) {
+        if (state.paused || state.phase == PlayerPhase.Done) return@LaunchedEffect
+        delay(1000)
+        onStateChange(
+            if (state.remaining > 1) state.copy(remaining = state.remaining - 1) else state.advance(settings)
+        )
+    }
+    // Sounds: count the last three seconds, announce each new phase.
+    LaunchedEffect(state.phase, state.step, state.remaining) {
+        if (!state.paused && state.phase != PlayerPhase.Done && state.remaining in 1..3 && state.remaining < state.phaseLength) {
+            cues.countdown(settings, state.remaining)
+        }
+    }
+    LaunchedEffect(state.phase, state.step) {
+        val text = when (state.phase) {
+            PlayerPhase.Ready -> context.getString(R.string.ready_to_go)
+            PlayerPhase.Work -> exercise?.name.orEmpty()
+            PlayerPhase.Rest -> context.getString(R.string.rest)
+            PlayerPhase.Done -> context.getString(R.string.well_done)
+        }
+        cues.phaseStart(settings, text)
+    }
+
+    fun pauseThen(action: () -> Unit) {
+        if (state.phase == PlayerPhase.Work && !state.paused) onStateChange(state.copy(paused = true))
+        action()
+    }
+
+    WorkoutTopBar(title = stringResource(R.string.exercise_title), onBack = onBack)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(240.dp)
+    ) {
+        // Demo video for the current exercise; it follows Pause / Resume.
+        ExerciseMedia(
+            exercise = exercise,
+            playing = state.phase == PlayerPhase.Work && !state.paused,
+            imageTopPadding = 30.dp,
+            // Same Mute / volume as the beeps and voice in Workout setting.
+            volume = if (settings.muted) 0f else settings.volume,
+            modifier = Modifier.fillMaxSize()
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            HeaderIcon(R.drawable.ic_hexagon_settings, R.string.workout_setting) { pauseThen(onOpenSettings) }
+            HeaderIcon(R.drawable.ic_music_note, R.string.background_music) { showMusic = true }
+            HeaderIcon(R.drawable.ic_info, R.string.instruction) {
+                exercise?.let { pauseThen { onOpenInstruction(it) } }
+            }
+        }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+    ) {
+        when (state.phase) {
+            PlayerPhase.Ready, PlayerPhase.Rest -> {
+                Text(
+                    text = stringResource(if (state.phase == PlayerPhase.Ready) R.string.ready_to_go else R.string.rest),
+                    fontFamily = SourceSansPro,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 24.sp,
+                    color = WorkoutAccent
+                )
+                val next = if (state.phase == PlayerPhase.Rest) {
+                    state.copy(step = state.step + 1).let {
+                        stringResource(R.string.next_exercise_set, it.exercise?.name.orEmpty(), it.set, state.sets)
+                    }
+                } else {
+                    exercise?.name.orEmpty()
+                }
+                Text(text = next, fontFamily = SourceSansPro, fontSize = 15.sp, color = TextSecondary, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(10.dp))
+                BigClock(state.remaining)
+            }
+
+            PlayerPhase.Work -> {
+                Text(
+                    text = exercise?.name.orEmpty(),
+                    fontFamily = SourceSansPro,
+                    fontSize = 19.sp,
+                    color = AssessmentTitleColor,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(R.string.set_of, state.set, state.sets),
+                    fontFamily = SourceSansPro,
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+                BigClock(state.remaining)
+            }
+
+            PlayerPhase.Done -> {
+                Text(
+                    text = stringResource(R.string.well_done),
+                    fontFamily = SourceSansPro,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 26.sp,
+                    color = WorkoutAccent
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                val exercises = state.exercises
+                Text(
+                    text = stringResource(R.string.workout_completed, state.title),
+                    fontFamily = SourceSansPro,
+                    fontSize = 15.sp,
+                    color = AssessmentTitleColor,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "${workoutMinutes(exercises, state.sets)} min | ${workoutKcal(exercises, state.sets)}kcal | ${exercises.size} exercise",
+                    fontFamily = SourceSansPro,
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+            }
+        }
+    }
+
+    when (state.phase) {
+        PlayerPhase.Ready, PlayerPhase.Rest -> CenteredButton(stringResource(R.string.skip)) {
+            onStateChange(state.advance(settings))
+        }
+
+        PlayerPhase.Done -> CenteredButton(stringResource(R.string.finish), onClick = onBack)
+
+        PlayerPhase.Work -> {
+            val fraction by animateFloatAsState(
+                targetValue = if (state.phaseLength > 0) 1f - state.remaining / state.phaseLength.toFloat() else 0f,
+                label = "exerciseProgress"
+            )
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 44.dp)
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFFEDEDEF))
+                    .clickable { onStateChange(state.copy(paused = !state.paused)) }
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(WorkoutAccent)
+                )
+                Text(
+                    text = stringResource(if (state.paused) R.string.resume else R.string.pause),
+                    fontFamily = SourceSansPro,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = AssessmentTitleColor,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 44.dp, vertical = 36.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                StepButton(
+                    text = stringResource(R.string.previous),
+                    iconRes = R.drawable.ic_skip_previous,
+                    iconFirst = true,
+                    enabled = state.step > 0,
+                    onClick = { onStateChange(state.previous()) }
+                )
+                StepButton(
+                    text = stringResource(R.string.skip),
+                    iconRes = R.drawable.ic_skip_next,
+                    iconFirst = false,
+                    onClick = { onStateChange(state.advance(settings)) }
+                )
+            }
+        }
+    }
+
+    if (showMusic) {
+        MusicDialog(settings = settings, onChange = onSettingsChange, onDismiss = { showMusic = false })
+    }
+}
+
+@Composable
+private fun BigClock(seconds: Int) {
+    Text(
+        text = formatClock(seconds),
+        fontFamily = SourceSansPro,
+        fontWeight = FontWeight.Black,
+        fontSize = 52.sp,
+        color = Color.Black
+    )
+}
+
+@Composable
+private fun HeaderIcon(@DrawableRes icon: Int, label: Int, onClick: () -> Unit) {
+    Icon(
+        painter = painterResource(icon),
+        contentDescription = stringResource(label),
+        tint = Color.White,
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .padding(6.dp)
+    )
+}
+
+@Composable
+private fun CenteredButton(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 50.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        WorkoutPrimaryButton(text = text, onClick = onClick, modifier = Modifier.width(168.dp))
+    }
+}
+
+@Composable
+private fun StepButton(
+    text: String,
+    @DrawableRes iconRes: Int,
+    iconFirst: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.White)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp)
+    ) {
+        val color = if (enabled) AssessmentTitleColor else AssessmentTitleColor.copy(alpha = 0.35f)
+        @Composable
+        fun icon() = Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(14.dp)
+        )
+        if (iconFirst) {
+            icon()
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(text = text, fontFamily = SourceSansPro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = color)
+        if (!iconFirst) {
+            Spacer(modifier = Modifier.width(4.dp))
+            icon()
+        }
+    }
+}

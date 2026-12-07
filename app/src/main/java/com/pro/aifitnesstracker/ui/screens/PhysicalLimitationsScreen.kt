@@ -77,7 +77,8 @@ fun PhysicalLimitationsScreen(
         onDispose { controller?.isAppearanceLightStatusBars = previous }
     }
 
-    val selected = remember { mutableStateListOf("Arthritis", "Back Pain", "Asthma", "Obesity") }
+    // Nothing pre-selected: the answer feeds the workout plan, so it must be the user's choice.
+    val selected = remember { mutableStateListOf<String>() }
     var input by remember { mutableStateOf("") }
     val keyboard = LocalSoftwareKeyboardController.current
 
