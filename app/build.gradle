@@ -13,11 +13,28 @@ def escapeForBuildConfig = { String value ->
     value.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
-def fitnessApiKey = escapeForBuildConfig(localProperties.getProperty("FITNESS_API_KEY", "4df0c34638f84d2cc2ae4575fcf08a52b0a6fabb55bea4118ad4db7dabcd8711"))
-def fitnessAdminApiKey = escapeForBuildConfig(localProperties.getProperty("FITNESS_ADMIN_API_KEY", "26646a6935fb5b1a36ab56c4d2054ecff541dab393ba44393010ab092d444954"))
-def fitnessApiBaseUrl = escapeForBuildConfig(
-        localProperties.getProperty("FITNESS_API_BASE_URL", "https://fitness.aimtech.tech")
-)
+// Secrets never live in the repo: they come from local.properties (gitignored) or, on CI,
+// from environment variables of the same name.
+def secret = { String name, String fallback = "" ->
+    (localProperties.getProperty(name) ?: System.getenv(name) ?: fallback).trim()
+}
+
+def fitnessApiKey = escapeForBuildConfig(secret("FITNESS_API_KEY"))
+def fitnessApiBaseUrl = escapeForBuildConfig(secret("FITNESS_API_BASE_URL", "https://fitness.aimtech.tech"))
+
+// A release without a key, or one that talks plain http, must not be built by accident.
+tasks.configureEach { task ->
+    if (task.name ==~ /(assemble|bundle|package).*Release.*/) {
+        task.doFirst {
+            if (fitnessApiKey.isEmpty()) {
+                throw new GradleException("FITNESS_API_KEY is missing: set it in local.properties (see local.properties.example).")
+            }
+            if (!fitnessApiBaseUrl.startsWith("https://")) {
+                throw new GradleException("FITNESS_API_BASE_URL must be an https:// address for release builds.")
+            }
+        }
+    }
+}
 
 android {
     namespace 'com.pro.aifitnesstracker'
@@ -36,13 +53,13 @@ android {
 
         buildConfigField "String", "FITNESS_API_BASE_URL", "\"${fitnessApiBaseUrl}\""
         buildConfigField "String", "FITNESS_API_KEY", "\"${fitnessApiKey}\""
-        buildConfigField "String", "FITNESS_ADMIN_API_KEY", "\"${fitnessAdminApiKey}\""
     }
 
     buildTypes {
         release {
+            // R8: smaller, faster-starting app with unused code and resources removed.
             optimization {
-                enable false
+                enable true
             }
         }
     }

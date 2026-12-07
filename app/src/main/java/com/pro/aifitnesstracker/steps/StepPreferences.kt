@@ -8,8 +8,11 @@ import java.util.Locale
 class StepPreferences(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun todayKey(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    // One formatter for the whole class: this runs on every step the sensor reports.
+    private val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+    @Synchronized
+    fun todayKey(): String = dayFormat.format(Date())
 
     fun getSteps(): Int {
         ensureToday()

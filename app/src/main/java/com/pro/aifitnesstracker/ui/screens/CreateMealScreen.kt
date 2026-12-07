@@ -65,6 +65,8 @@ import coil.compose.AsyncImage
 import com.pro.aifitnesstracker.R
 import com.pro.aifitnesstracker.data.ClientIdStore
 import com.pro.aifitnesstracker.data.foodscan.FoodScanApi
+import com.pro.aifitnesstracker.data.foodscan.ScanImages
+import java.io.IOException
 import com.pro.aifitnesstracker.data.meal.MealPlanApi
 import com.pro.aifitnesstracker.data.meal.MealType
 import com.pro.aifitnesstracker.data.meal.NewRecipe
@@ -132,10 +134,6 @@ fun CreateMealScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val file = copyUriToCache(context, uri) ?: run {
-            Toast.makeText(context, context.getString(R.string.photo_analyze_failed), Toast.LENGTH_SHORT).show()
-            return@rememberLauncherForActivityResult
-        }
         photoUri = uri
         // A new photo replaces the previous scan: stop it so a late answer can't overwrite this one.
         analyzeJob?.cancel()
@@ -143,6 +141,7 @@ fun CreateMealScreen(
         analyzeJob = scope.launch {
             analyzing = true
             try {
+                val file = ScanImages.copyToCache(context, uri) ?: throw IOException("Photo could not be read")
                 val result = scanApi.analyze(file, clientId)
                 // Replace what the previous photo filled in; keep only what the user typed.
                 if (name.isBlank() || name == autoName) {

@@ -1,15 +1,14 @@
 package com.pro.aifitnesstracker.data.workout
 
 import com.pro.aifitnesstracker.data.ApiConfig
+import com.pro.aifitnesstracker.data.ApiHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /** A demo video uploaded for an exercise in the admin panel (any focus category). */
 data class ExerciseVideo(
@@ -25,10 +24,7 @@ data class ExerciseVideo(
  * the app's "Push-ups" and "Plank" for "Planks", whatever category it was uploaded under.
  */
 object ExerciseVideoRepository {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build()
+    private val client get() = ApiHttp.client
     private val mutex = Mutex()
     private var byName: Map<String, ExerciseVideo>? = null
 
@@ -55,7 +51,6 @@ object ExerciseVideoRepository {
     private suspend fun fetchAll(): List<ExerciseVideo> = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/exercises?limit=500")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .get()
             .build()
         client.newCall(request).execute().use { response ->

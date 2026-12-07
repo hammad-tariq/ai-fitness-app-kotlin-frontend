@@ -1,33 +1,33 @@
 package com.pro.aifitnesstracker.data.sleep
 
 import com.pro.aifitnesstracker.data.ApiConfig
+import com.pro.aifitnesstracker.data.ApiHttp
+import com.pro.aifitnesstracker.data.optStringOrNull
+import com.pro.aifitnesstracker.data.parseApiError
+import com.pro.aifitnesstracker.data.urlEncode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 class SleepApi(
-    private val client: OkHttpClient = defaultClient()
+    private val client: OkHttpClient = ApiHttp.client
 ) {
     suspend fun getOverview(clientId: String): SleepOverview = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/sleep/overview?client_id=${encode(clientId)}"
+        val url = "${ApiConfig.BASE_URL}/api/sleep/overview?client_id=${urlEncode(clientId)}"
         val request = Request.Builder()
             .url(url)
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("X-Client-Id", clientId)
             .get()
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
             parseOverview(JSONObject(raw))
         }
@@ -36,13 +36,12 @@ class SleepApi(
     suspend fun listSounds(): List<SleepSound> = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/sleep/sounds")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .get()
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
             val arr = JSONArray(raw)
             buildList {
@@ -79,15 +78,14 @@ class SleepApi(
         }
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/sleep/settings")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("X-Client-Id", clientId)
             .header("Content-Type", "application/json")
-            .put(payload.toString().toRequestBody(JsonMediaType))
+            .put(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
             parseSettings(JSONObject(raw))
         }
@@ -107,15 +105,14 @@ class SleepApi(
         }
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/sleep/logs")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("X-Client-Id", clientId)
             .header("Content-Type", "application/json")
-            .post(payload.toString().toRequestBody(JsonMediaType))
+            .post(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
         }
     }
@@ -123,14 +120,13 @@ class SleepApi(
     /** Every saved sleep log (manual and tracked), newest first; used for the Month chart. */
     suspend fun listLogs(clientId: String, limit: Int = 100): List<SleepLog> = withContext(Dispatchers.IO) {
         val request = Request.Builder()
-            .url("${ApiConfig.BASE_URL}/api/sleep/logs?client_id=${encode(clientId)}&limit=$limit")
-            .header("X-API-Key", ApiConfig.API_KEY)
+            .url("${ApiConfig.BASE_URL}/api/sleep/logs?client_id=${urlEncode(clientId)}&limit=$limit")
             .header("X-Client-Id", clientId)
             .get()
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IOException(parseErrorMessage(raw, response.code))
+            if (!response.isSuccessful) throw IOException(parseApiError(raw, response.code))
             val items = JSONObject(raw).optJSONArray("items") ?: JSONArray()
             (0 until items.length()).map { i ->
                 val log = items.getJSONObject(i)
@@ -148,10 +144,9 @@ class SleepApi(
     }
 
     suspend fun getActiveSession(clientId: String): SleepSession? = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/sleep/sessions/active?client_id=${encode(clientId)}"
+        val url = "${ApiConfig.BASE_URL}/api/sleep/sessions/active?client_id=${urlEncode(clientId)}"
         val request = Request.Builder()
             .url(url)
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("X-Client-Id", clientId)
             .get()
             .build()
@@ -161,7 +156,7 @@ class SleepApi(
             if (!response.isSuccessful) {
                 // Some APIs return 200 with null body when no active session
                 if (raw.isBlank() || raw == "null") return@use null
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
             if (raw.isBlank() || raw == "null") return@use null
             parseSession(JSONObject(raw))
@@ -172,15 +167,14 @@ class SleepApi(
         val payload = JSONObject().apply { put("client_id", clientId) }
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/sleep/sessions/start")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("X-Client-Id", clientId)
             .header("Content-Type", "application/json")
-            .post(payload.toString().toRequestBody(JsonMediaType))
+            .post(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
             parseSession(JSONObject(raw))
         }
@@ -191,15 +185,14 @@ class SleepApi(
             val payload = JSONObject().apply { put("client_id", clientId) }
             val request = Request.Builder()
                 .url("${ApiConfig.BASE_URL}/api/sleep/sessions/$sessionId/wake")
-                .header("X-API-Key", ApiConfig.API_KEY)
                 .header("X-Client-Id", clientId)
                 .header("Content-Type", "application/json")
-                .post(payload.toString().toRequestBody(JsonMediaType))
+                .post(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
                 .build()
             client.newCall(request).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    throw IOException(parseErrorMessage(raw, response.code))
+                    throw IOException(parseApiError(raw, response.code))
                 }
                 parseSession(JSONObject(raw))
             }
@@ -216,15 +209,14 @@ class SleepApi(
         }
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/sleep/sessions/$sessionId/rate")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("X-Client-Id", clientId)
             .header("Content-Type", "application/json")
-            .post(payload.toString().toRequestBody(JsonMediaType))
+            .post(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
             parseSession(JSONObject(raw))
         }
@@ -308,48 +300,4 @@ class SleepApi(
         )
     }
 
-    private fun parseErrorMessage(raw: String, code: Int): String {
-        if (raw.isBlank()) return "Request failed ($code)"
-        return try {
-            val json = JSONObject(raw)
-            when {
-                json.has("detail") -> {
-                    val detail = json.get("detail")
-                    when (detail) {
-                        is JSONArray -> detail.optJSONObject(0)?.optString("msg")
-                            ?: detail.toString()
-                        else -> detail.toString()
-                    }
-                }
-                json.has("message") -> json.getString("message")
-                else -> raw
-            }
-        } catch (_: Exception) {
-            raw
-        }
-    }
-
-    private fun encode(value: String): String =
-        java.net.URLEncoder.encode(value, Charsets.UTF_8.name())
-
-    private fun JSONObject.optStringOrNull(key: String): String? {
-        if (!has(key) || isNull(key)) return null
-        return optString(key, "").trim().ifBlank { null }
-    }
-
-    companion object {
-        private val JsonMediaType = "application/json; charset=utf-8".toMediaType()
-
-        private fun defaultClient(): OkHttpClient {
-            val logging = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-            }
-            return OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .addInterceptor(logging)
-                .build()
-        }
-    }
 }

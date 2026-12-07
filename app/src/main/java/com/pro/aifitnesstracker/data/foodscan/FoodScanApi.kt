@@ -1,6 +1,10 @@
 package com.pro.aifitnesstracker.data.foodscan
 
 import com.pro.aifitnesstracker.data.ApiConfig
+import com.pro.aifitnesstracker.data.ApiHttp
+import com.pro.aifitnesstracker.data.optStringOrNull
+import com.pro.aifitnesstracker.data.parseApiError
+import com.pro.aifitnesstracker.data.urlEncode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -9,31 +13,30 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 class FoodScanApi(
-    private val client: OkHttpClient = defaultClient()
+    private val client: OkHttpClient = ApiHttp.client
 ) {
     suspend fun analyze(imageFile: File, clientId: String): FoodScanAnalyzeResult =
         withContext(Dispatchers.IO) {
-            val mediaType = guessImageMediaType(imageFile.name)
+            // Phone photos are several MB: send a scaled-down copy instead.
+            val upload = ScanImages.shrinkForUpload(imageFile)
+            val mediaType = guessImageMediaType(upload.name)
             val body = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
                 .addFormDataPart(
                     "file",
-                    imageFile.name,
-                    imageFile.asRequestBody(mediaType)
+                    upload.name,
+                    upload.asRequestBody(mediaType)
                 )
                 .build()
 
             val request = Request.Builder()
                 .url("${ApiConfig.BASE_URL}/api/food-scans/analyze")
-                .header("X-API-Key", ApiConfig.API_KEY)
                 .header("X-Client-Id", clientId)
                 .post(body)
                 .build()
@@ -41,11 +44,11 @@ class FoodScanApi(
             client.newCall(request).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    throw IOException(parseErrorMessage(raw, response.code))
+                    throw IOException(parseApiError(raw, response.code))
                 }
                 val draft = parseAnalyzeResponse(JSONObject(raw))
                 enrichNutritionIfMissing(draft)
-            }
+            }.also { if (upload != imageFile) upload.delete() }
         }
 
     suspend fun listLogs(
@@ -54,20 +57,19 @@ class FoodScanApi(
         offset: Int = 0
     ): FoodScanLogList = withContext(Dispatchers.IO) {
         val query = buildString {
-            append("client_id=").append(encode(clientId))
+            append("client_id=").append(urlEncode(clientId))
             append("&offset=").append(offset)
             if (limit != null) append("&limit=").append(limit)
         }
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/food-scans/logs?$query")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("X-Client-Id", clientId)
             .get()
             .build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
+                throw IOException(parseApiError(raw, response.code))
             }
             parseLogList(JSONObject(raw))
         }
@@ -81,15 +83,14 @@ class FoodScanApi(
             }
             val request = Request.Builder()
                 .url("${ApiConfig.BASE_URL}/api/food-scans/logs")
-                .header("X-API-Key", ApiConfig.API_KEY)
                 .header("X-Client-Id", clientId)
                 .header("Content-Type", "application/json")
-                .delete(payload.toString().toRequestBody(JsonMediaType))
+                .delete(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
                 .build()
             client.newCall(request).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    throw IOException(parseErrorMessage(raw, response.code))
+                    throw IOException(parseApiError(raw, response.code))
                 }
             }
         }
@@ -141,16 +142,15 @@ class FoodScanApi(
 
             val request = Request.Builder()
                 .url("${ApiConfig.BASE_URL}/api/food-scans/logs")
-                .header("X-API-Key", ApiConfig.API_KEY)
                 .header("X-Client-Id", clientId)
                 .header("Content-Type", "application/json")
-                .post(payload.toString().toRequestBody(JsonMediaType))
+                .post(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
                 .build()
 
             client.newCall(request).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    throw IOException(parseErrorMessage(raw, response.code))
+                    throw IOException(parseApiError(raw, response.code))
                 }
             }
         }
@@ -261,10 +261,9 @@ class FoodScanApi(
     }
 
     private fun searchFoods(query: String): List<FoodSearchHit> {
-        val url = "${ApiConfig.BASE_URL}/api/foods/search?q=${encode(query)}&limit=20"
+        val url = "${ApiConfig.BASE_URL}/api/foods/search?q=${urlEncode(query)}&limit=20"
         val request = Request.Builder()
             .url(url)
-            .header("X-API-Key", ApiConfig.API_KEY)
             .get()
             .build()
         return client.newCall(request).execute().use { response ->
@@ -302,9 +301,8 @@ class FoodScanApi(
         }
         val request = Request.Builder()
             .url("${ApiConfig.BASE_URL}/api/nutrition/calculate")
-            .header("X-API-Key", ApiConfig.API_KEY)
             .header("Content-Type", "application/json")
-            .post(payload.toString().toRequestBody(JsonMediaType))
+            .post(payload.toString().toRequestBody(ApiHttp.JsonMediaType))
             .build()
         return client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
@@ -441,40 +439,10 @@ class FoodScanApi(
         )
     }
 
-    private fun parseErrorMessage(raw: String, code: Int): String {
-        if (raw.isBlank()) return "Request failed ($code)"
-        return try {
-            val json = JSONObject(raw)
-            when {
-                json.has("detail") -> {
-                    val detail = json.get("detail")
-                    when (detail) {
-                        is JSONArray -> detail.optJSONObject(0)?.optString("msg")
-                            ?: detail.toString()
-                        else -> detail.toString()
-                    }
-                }
-                json.has("message") -> json.getString("message")
-                else -> raw
-            }
-        } catch (_: Exception) {
-            raw
-        }
-    }
-
     private fun guessImageMediaType(name: String) = when {
         name.endsWith(".png", true) -> "image/png".toMediaType()
         name.endsWith(".webp", true) -> "image/webp".toMediaType()
         else -> "image/jpeg".toMediaType()
-    }
-
-    private fun encode(value: String): String =
-        java.net.URLEncoder.encode(value, Charsets.UTF_8.name())
-
-    private fun JSONObject.optStringOrNull(key: String): String? {
-        if (!has(key) || isNull(key)) return null
-        val value = optString(key, "").trim()
-        return value.ifBlank { null }
     }
 
     private fun JSONObject.optDoubleOrNull(key: String): Double? {
@@ -507,19 +475,4 @@ class FoodScanApi(
         val sugarG: Double?
     )
 
-    companion object {
-        private val JsonMediaType = "application/json; charset=utf-8".toMediaType()
-
-        private fun defaultClient(): OkHttpClient {
-            val logging = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-            }
-            return OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .addInterceptor(logging)
-                .build()
-        }
-    }
 }

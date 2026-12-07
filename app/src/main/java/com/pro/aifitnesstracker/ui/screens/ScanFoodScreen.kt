@@ -79,11 +79,11 @@ import com.pro.aifitnesstracker.ui.theme.ActionBlue
 import com.pro.aifitnesstracker.data.ClientIdStore
 import com.pro.aifitnesstracker.data.foodscan.FoodScanAnalyzeResult
 import com.pro.aifitnesstracker.data.foodscan.FoodScanApi
+import com.pro.aifitnesstracker.data.foodscan.ScanImages
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import kotlinx.coroutines.launch
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 private val ScanPurple = Color(0xFF635BFF)
@@ -132,15 +132,18 @@ fun ScanFoodScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val file = copyUriToCache(context, uri) ?: run {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.scan_food_failed),
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@rememberLauncherForActivityResult
+            scope.launch {
+                val file = ScanImages.copyToCache(context, uri)
+                if (file == null) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.scan_food_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    step = ScanFoodStep.Analyzing(Uri.fromFile(file), file)
+                }
             }
-            step = ScanFoodStep.Analyzing(Uri.fromFile(file), file)
         }
     }
 
@@ -548,18 +551,5 @@ private fun ScanLine(modifier: Modifier = Modifier) {
                     )
                 )
         )
-    }
-}
-
-internal fun copyUriToCache(context: Context, uri: Uri): File? {
-    return try {
-        val extension = context.contentResolver.getType(uri)?.substringAfter('/') ?: "jpg"
-        val outFile = File(context.cacheDir, "food_gallery_${System.currentTimeMillis()}.$extension")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(outFile).use { output -> input.copyTo(output) }
-        } ?: return null
-        outFile
-    } catch (_: Exception) {
-        null
     }
 }

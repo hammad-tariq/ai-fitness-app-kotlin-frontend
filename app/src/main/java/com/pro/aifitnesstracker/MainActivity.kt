@@ -28,7 +28,8 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.BLACK)
         )
-        val assessmentDone = WorkoutPlanStore.loadProfile(this) != null
+        val savedProfile = WorkoutPlanStore.loadProfile(this)
+        val assessmentDone = savedProfile != null
         setContent {
             AIFitnessTrackerTheme(darkTheme = true, dynamicColor = false) {
                 var step by rememberSaveable {
@@ -47,7 +48,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onExit = { step = StartStep.Intro }
                     )
-                    StartStep.Home -> HomeScreen()
+                    StartStep.Home -> HomeScreen(initialProfile = savedProfile)
                 }
             }
         }

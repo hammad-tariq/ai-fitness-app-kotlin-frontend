@@ -10,3 +10,7 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# Keep file names and line numbers so crash reports from release builds stay readable
+# (upload the build's mapping.txt to Play Console to turn them back into real names).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

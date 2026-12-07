@@ -67,7 +67,7 @@ object SleepAlarmScheduler {
     /** True when Android lets us ring at the exact minute (Android 12+ asks the user). */
     fun canRingOnTime(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+            context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
 
     /** Settings screen where the user allows "Alarms & reminders" for the app. */
     fun exactAlarmSettingsIntent(context: Context): Intent? =
@@ -110,7 +110,12 @@ object SleepAlarmScheduler {
                 context, REQUEST_CODE, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            alarm.setAlarmClock(AlarmManager.AlarmClockInfo(triggerMillis, show), pending)
+            try {
+                alarm.setAlarmClock(AlarmManager.AlarmClockInfo(triggerMillis, show), pending)
+            } catch (_: SecurityException) {
+                // The permission was taken away between the check and the call.
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pending)
+            }
         } else {
             // Without the exact-alarm permission Android may deliver this a few minutes late.
             alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pending)
@@ -156,10 +161,16 @@ class SleepAlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_RING -> {
                 val service = Intent(context, SleepAlarmService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(service)
-                } else {
-                    context.startService(service)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        context.startForegroundService(service)
+                    } else {
+                        context.startService(service)
+                    }
+                } catch (_: Exception) {
+                    // Android can refuse a background start (e.g. the alarm was delivered late
+                    // without the exact-alarm permission). Keep the next ring scheduled.
+                    SleepAlarmScheduler.afterRing(context)
                 }
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
@@ -191,16 +202,23 @@ class SleepAlarmService : Service() {
                 return START_NOT_STICKY
             }
         }
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            buildNotification(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            } else {
-                0
-            }
-        )
+        try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                } else {
+                    0
+                }
+            )
+        } catch (_: Exception) {
+            // The system refused the foreground start: move on to the next alarm, don't crash.
+            SleepAlarmScheduler.afterRing(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         startRinging()
         // Don't ring forever if nobody is there.
         handler.postDelayed({ finish() }, MAX_RING_MS)
@@ -211,8 +229,9 @@ class SleepAlarmService : Service() {
         if (player != null) return
         val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        val mediaPlayer = MediaPlayer()
         player = runCatching {
-            MediaPlayer().apply {
+            mediaPlayer.apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -224,7 +243,11 @@ class SleepAlarmService : Service() {
                 prepare()
                 start()
             }
-        }.getOrNull()
+        }.getOrElse {
+            // No usable alarm sound on this phone: free the player, vibration still rings.
+            mediaPlayer.release()
+            null
+        }
         vibrator()?.let { v ->
             val pattern = longArrayOf(0, 800, 600)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -265,7 +288,7 @@ class SleepAlarmService : Service() {
     private fun buildNotification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
+            manager?.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
                     getString(R.string.sleep_alarm_channel),

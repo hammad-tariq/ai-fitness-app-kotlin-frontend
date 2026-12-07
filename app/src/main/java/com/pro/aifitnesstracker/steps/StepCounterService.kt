@@ -14,6 +14,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.pro.aifitnesstracker.MainActivity
@@ -27,13 +28,15 @@ class StepCounterService : Service(), SensorEventListener {
     private var stepDetectorSensor: Sensor? = null
     private var usingDetector = false
     private var lastNotifiedSteps = -1
+    private var lastNotifiedAt = 0L
+    private var registered = false
 
     override fun onCreate() {
         super.onCreate()
         prefs = StepPreferences(this)
         StepCounterTracker.init(this)
         createChannel()
-        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
         stepCounterSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
         stepDetectorSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
     }
@@ -53,16 +56,30 @@ class StepCounterService : Service(), SensorEventListener {
     private fun startTracking() {
         val steps = prefs.getSteps()
         val notification = buildNotification(steps)
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            notification,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
-            } else {
-                0
-            }
-        )
+        // Android refuses a foreground start when the activity permission was taken away in
+        // system settings, or when the system restarts the service while the app is in the
+        // background. Either way: stop quietly instead of crashing.
+        val started = try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
+                } else {
+                    0
+                }
+            )
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (!started) {
+            StepCounterTracker.setTracking(false)
+            stopSelf()
+            return
+        }
+        if (registered) return
         StepCounterTracker.setTracking(true)
         StepCounterTracker.updateSteps(steps)
 
@@ -75,6 +92,7 @@ class StepCounterService : Service(), SensorEventListener {
         when {
             stepCounterSensor != null -> {
                 usingDetector = false
+                registered = true
                 StepCounterTracker.setSensorAvailable(true)
                 manager.registerListener(
                     this,
@@ -84,6 +102,7 @@ class StepCounterService : Service(), SensorEventListener {
             }
             stepDetectorSensor != null -> {
                 usingDetector = true
+                registered = true
                 StepCounterTracker.setSensorAvailable(true)
                 manager.registerListener(
                     this,
@@ -100,6 +119,7 @@ class StepCounterService : Service(), SensorEventListener {
 
     private fun stopTracking() {
         sensorManager?.unregisterListener(this)
+        registered = false
         prefs.setTrackingEnabled(false)
         StepCounterTracker.setTracking(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -109,10 +129,11 @@ class StepCounterService : Service(), SensorEventListener {
         if (event == null) return
         when (event.sensor.type) {
             Sensor.TYPE_STEP_COUNTER -> {
-                val totalSinceBoot = event.values[0]
+                val totalSinceBoot = event.values.firstOrNull() ?: return
                 var baseline = prefs.getBaseline()
-                if (baseline == null) {
-                    // Continue from saved today steps if service restarted mid-day
+                // No baseline yet (new day, service restarted), or the phone rebooted and its
+                // counter started again from zero: continue from today's saved steps.
+                if (baseline == null || totalSinceBoot < baseline) {
                     baseline = totalSinceBoot - prefs.getSteps()
                     prefs.setBaseline(baseline)
                 }
@@ -129,8 +150,11 @@ class StepCounterService : Service(), SensorEventListener {
     private fun publishSteps(steps: Int) {
         prefs.setSteps(steps)
         StepCounterTracker.updateSteps(steps)
-        if (steps != lastNotifiedSteps) {
+        // The notification is refreshed at most once a second, however fast steps arrive.
+        val now = SystemClock.elapsedRealtime()
+        if (steps != lastNotifiedSteps && now - lastNotifiedAt >= 1_000L) {
             lastNotifiedSteps = steps
+            lastNotifiedAt = now
             updateNotification(steps)
         }
     }
@@ -139,6 +163,7 @@ class StepCounterService : Service(), SensorEventListener {
 
     override fun onDestroy() {
         sensorManager?.unregisterListener(this)
+        registered = false
         super.onDestroy()
     }
 
@@ -185,8 +210,8 @@ class StepCounterService : Service(), SensorEventListener {
     }
 
     private fun updateNotification(steps: Int) {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, buildNotification(steps))
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        runCatching { manager.notify(NOTIFICATION_ID, buildNotification(steps)) }
     }
 
     companion object {

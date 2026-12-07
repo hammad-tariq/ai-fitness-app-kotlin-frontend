@@ -1,7 +1,10 @@
 package com.pro.aifitnesstracker.steps
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,15 +84,32 @@ object StepCounterTracker {
         _state.value = _state.value.copy(isTracking = tracking)
     }
 
+    /** Step counting needs the "physical activity" permission on Android 10+. */
+    fun hasPermission(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) ==
+            PackageManager.PERMISSION_GRANTED
+
     fun start(context: Context) {
         val app = context.applicationContext
         init(app)
+        // Without the permission Android 14+ refuses the step service outright, so it is not
+        // started at all (the user may have switched the permission off in system settings).
+        if (!hasPermission(app)) {
+            setTracking(false)
+            return
+        }
         StepPreferences(app).setTrackingEnabled(true)
         setTracking(true)
         val intent = Intent(app, StepCounterService::class.java).apply {
             action = StepCounterService.ACTION_START
         }
-        ContextCompat.startForegroundService(app, intent)
+        // Not allowed while the app is in the background: tracking resumes on the next open.
+        try {
+            ContextCompat.startForegroundService(app, intent)
+        } catch (_: Exception) {
+            setTracking(false)
+        }
     }
 
     fun stop(context: Context) {
@@ -99,7 +119,9 @@ object StepCounterTracker {
         val intent = Intent(app, StepCounterService::class.java).apply {
             action = StepCounterService.ACTION_STOP
         }
-        app.startService(intent)
+        // Fails when the app is in the background and the service is not running: then
+        // there is nothing to stop.
+        runCatching { app.startService(intent) }
     }
 
     fun ensureRunningIfEnabled(context: Context) {
