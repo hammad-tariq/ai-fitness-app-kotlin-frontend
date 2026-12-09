@@ -71,7 +71,7 @@ export default async function ArticlePage(props: PageProps<"/articles/[slug]">) 
       publisher: {
         "@type": "Organization",
         name: site.company,
-        logo: { "@type": "ImageObject", url: absoluteUrl("/logo.png") },
+        url: site.companyUrl,
       },
       mainEntityOfPage: { "@type": "WebPage", "@id": url },
     },

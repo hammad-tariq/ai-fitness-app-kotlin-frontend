@@ -85,7 +85,7 @@ export default function HomePage() {
     operatingSystem: "Android, iOS",
     screenshot: gallery.slice(0, 6).map((key) => absoluteUrl(`/screenshots/${key}-720.webp`)),
     featureList: features.map((f) => f.name).join(", "),
-    publisher: { "@type": "Organization", name: site.company, url: site.url },
+    publisher: { "@type": "Organization", name: site.company, url: site.companyUrl },
     ...(site.playStoreUrl || site.appStoreUrl
       ? { downloadUrl: [site.playStoreUrl, site.appStoreUrl].filter(Boolean) }
       : {}),

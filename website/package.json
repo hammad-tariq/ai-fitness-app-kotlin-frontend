@@ -6,7 +6,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/generate-images.mjs",
     "build": "next build",
-    "postbuild": "node scripts/fix-export-segments.mjs",
+    "postbuild": "node scripts/fix-export-segments.mjs && node scripts/check-site-url.mjs",
     "start": "node scripts/serve-out.mjs",
     "lint": "eslint",
     "images": "node scripts/generate-images.mjs",

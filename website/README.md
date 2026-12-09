@@ -27,11 +27,8 @@ npm run images       # regenerate article covers and social images only
 
 Apple and Google review the Privacy Policy, Terms and Support pages, so these must be right.
 
-1. **`src/lib/site.ts`:** every value marked `CONFIRM`:
-   - `url`: the final domain. You can also set `NEXT_PUBLIC_SITE_URL` at build time.
-   - `company` and `companyAddress`: the legal publisher. Apple shows the developer's name and address.
-   - `supportEmail` and `privacyEmail`: these mailboxes must exist and be monitored.
-   - `governingLaw`: for example `"England and Wales"` or `"the State of Delaware, USA"`.
+1. **`src/lib/site.ts`:** the company details are filled in (AIM Digital Technologies Pvt Ltd, its Islamabad address, reachus@aimdigital.tech, Pakistan law). Check the values still marked `CONFIRM`:
+   - The site address is set automatically: the Firebase project's `https://<project-id>.web.app` for now (see "Deploying" below), or a custom domain later through `NEXT_PUBLIC_SITE_URL`.
    - `deletionDays` and `logRetentionDays`: the retention commitments in the Privacy Policy.
    - `appIdLocation`: where users find their app ID. Android shows it at Settings › App ID; the iOS app must match.
    - `appStoreUrl` and `playStoreUrl`: fill these in when the listings go live. Until then the buttons say "Coming soon".
@@ -107,13 +104,21 @@ Or show `html` in a web view. Links in it are absolute. Responses are cached for
 npm install -g firebase-tools
 firebase login
 firebase use --add                 # pick the Firebase project; this creates .firebaserc
-npm run build
-firebase deploy --only hosting
+firebase deploy --only hosting     # builds the site first, then uploads out/
 ```
+
+`firebase deploy` runs `npm run build` itself (the `predeploy` hook in `firebase.json`), and the build uses the project's default address, `https://<project-id>.web.app`, for canonical links, the sitemap, social images and the article feed. Until a project is selected, builds use the local preview address and print a warning: fine for `npm start`, never for a deploy.
 
 To preview before going live: `firebase hosting:channel:deploy preview`.
 
-For a custom domain, add it under Hosting in the Firebase console, then set `url` in `site.ts` (or `NEXT_PUBLIC_SITE_URL`) to that domain and deploy again, so canonical links, the sitemap and the feed use it.
+**Custom domain later:** add it under Hosting in the Firebase console, then deploy with the domain set, so links and the feed use it:
+
+```bash
+# PowerShell
+$env:NEXT_PUBLIC_SITE_URL = "https://aifitness.aimdigital.tech"; firebase deploy --only hosting
+```
+
+To make it permanent, change the `url` line in `src/lib/site.ts` to the domain. (A `.env.production` file also works, but git ignores it, so it would have to be created on every computer that deploys.)
 
 `firebase.json` sets clean URLs (`/privacy` serves `privacy.html`), security headers, long-term caching for hashed assets and images, and CORS for the feed.
 

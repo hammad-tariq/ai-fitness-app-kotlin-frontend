@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { footerNav, site } from "@/lib/site";
+import { MailIcon } from "./icons";
 import { Logo } from "./Logo";
 
 export function SiteFooter() {
@@ -14,6 +15,15 @@ export function SiteFooter() {
           </Link>
           <p className="mt-4 text-[0.95rem] leading-7 text-muted">
             Personal workout plans, nutrition, sleep and an AI coach in one app for Android and iPhone.
+          </p>
+          <a
+            href={`mailto:${site.supportEmail}`}
+            className="mt-4 inline-flex items-center gap-2 text-[0.95rem] font-semibold text-brand-600 hover:text-brand-700"
+          >
+            <MailIcon width={17} height={17} /> {site.supportEmail}
+          </a>
+          <p className="mt-4 text-[0.8rem] leading-6 text-muted">
+            {site.name} gives general fitness guidance and is not medical advice.
           </p>
         </div>
         {footerNav.map((group) => (
@@ -42,7 +52,12 @@ export function SiteFooter() {
           <p>
             © {year} {site.company}. All rights reserved.
           </p>
-          <p>{site.name} gives general fitness guidance and is not medical advice.</p>
+          <p>
+            Powered by{" "}
+            <a href={site.companyUrl} rel="noopener" className="font-semibold text-ink hover:text-brand-600">
+              {site.companyBrand}
+            </a>
+          </p>
         </div>
       </div>
     </footer>

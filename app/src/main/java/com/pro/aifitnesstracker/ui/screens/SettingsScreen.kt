@@ -60,11 +60,13 @@ import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import java.text.NumberFormat
 
+/** The Feedback row opens an e-mail to this address. */
+private const val SupportEmail = "reachus@aimdigital.tech"
+
 /**
- * Fill these in before release; while empty, the Feedback row opens a blank e-mail
- * and Privacy Policy shows a "not available yet" message.
+ * Set to https://<website domain>/privacy once the website is live; while empty, the
+ * Privacy Policy row shows a "not available yet" message.
  */
-private const val SupportEmail = ""
 private const val PrivacyPolicyUrl = ""
 
 /** App settings, opened from the gear button on Home and Workout. */

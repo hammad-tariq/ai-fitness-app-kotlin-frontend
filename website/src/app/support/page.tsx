@@ -130,7 +130,14 @@ export default function SupportPage() {
             >
               <MailIcon width={18} height={18} /> {site.supportEmail}
             </a>
-            {site.companyAddress && <p className="mt-6 text-sm text-[#8f92b8]">{site.company}, {site.companyAddress}</p>}
+            <p className="mt-8 text-sm leading-6 text-[#8f92b8]">
+              {site.name} is made by{" "}
+              <a href={site.companyUrl} rel="noopener" className="font-semibold text-white hover:underline">
+                {site.company}
+              </a>
+              <br />
+              {site.companyAddress}
+            </p>
           </section>
         </div>
       </div>

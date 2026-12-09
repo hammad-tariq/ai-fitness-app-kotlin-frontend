@@ -67,10 +67,12 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: site.company,
-  url: site.url,
-  logo: absoluteUrl("/logo.png"),
+  alternateName: site.companyBrand,
+  url: site.companyUrl,
   email: site.supportEmail,
-  brand: { "@type": "Brand", name: site.name },
+  address: { "@type": "PostalAddress", streetAddress: site.companyAddress },
+  sameAs: site.companyProfiles,
+  brand: { "@type": "Brand", name: site.name, logo: absoluteUrl("/logo.png"), url: site.url },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
