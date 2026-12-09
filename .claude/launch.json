@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "website-static",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["website/scripts/serve-out.mjs", "4173"],
+      "port": 4173
+    }
+  ]
+}

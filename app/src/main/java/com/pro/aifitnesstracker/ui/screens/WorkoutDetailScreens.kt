@@ -314,6 +314,7 @@ internal fun ColumnScope.InstructionScreen(exercise: Exercise, onClose: () -> Un
         ExerciseMedia(
             exercise = exercise,
             playing = true,
+            volume = if (rememberOtherAudioPlaying()) 0f else 1f,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(230.dp)

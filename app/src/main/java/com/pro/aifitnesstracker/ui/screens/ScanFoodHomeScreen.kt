@@ -60,6 +60,7 @@ import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BackButtonBg
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -89,6 +90,7 @@ fun ScanFoodHomeScreen(
             try {
                 logs = api.listLogs(clientId = clientId, limit = 20).items
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Toast.makeText(
                     context,
                     e.message ?: context.getString(R.string.scan_food_failed),

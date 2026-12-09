@@ -453,6 +453,8 @@
     <string name="sleep_alarm_snooze">Snooze 5 min</string>
     <string name="sleep_alarm_set">Alarm set for %1$s</string>
     <string name="sleep_alarm_allow_exact">Allow \"Alarms &amp; reminders\" so the alarm rings on time</string>
+    <string name="sleep_alarm_not_synced">Alarm set on this phone, but it couldn\'t be saved to your account. Try again when you\'re online.</string>
+    <string name="camera_unavailable">The camera can\'t be opened right now. You can still pick a photo from your gallery.</string>
 
     <string name="back_to_home">Back to home</string>
     <string name="exit_title">Wait! Don\'t lose your momentum.</string>
@@ -536,5 +538,8 @@
     <string name="settings_no_email_app">No e-mail app found</string>
     <string name="settings_no_browser">No browser found</string>
     <string name="settings_privacy_unavailable">Privacy policy is not available yet</string>
+    <string name="settings_app_id">App ID</string>
+    <string name="settings_app_id_copied">App ID copied</string>
+    <string name="settings_app_id_hint">Your app ID links your coach chats, food scans, meal plans and sleep logs on our servers. Tap to copy it, and include it if you ask us to delete your data.</string>
     <string name="open_settings">Settings</string>
 </resources>

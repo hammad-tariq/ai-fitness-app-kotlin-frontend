@@ -1,5 +1,7 @@
 package com.pro.aifitnesstracker.ui.screens
 
+import android.content.Context
+import android.media.AudioManager
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.OptIn
@@ -30,6 +32,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -39,6 +44,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import coil.imageLoader
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.pro.aifitnesstracker.data.workout.ExerciseVideo
 import com.pro.aifitnesstracker.data.workout.ExerciseVideoCache
@@ -50,15 +56,36 @@ import com.pro.aifitnesstracker.data.workout.ExerciseVideoRepository
  */
 @Composable
 internal fun PreloadExerciseMedia(exercises: List<Exercise>) {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     val names = exercises.map { it.name }
     LaunchedEffect(names) {
         val videos = ExerciseVideoRepository.videosFor(names)
         // Thumbnails are small, so fetch them first: they fill the screen while a video loads.
+        // Only the download matters here (it lands in the disk cache); decode small and keep
+        // the bitmaps out of the memory cache, which the screen's own images need.
         videos.mapNotNull { it.thumbnailUrl }.forEach { url ->
-            context.imageLoader.enqueue(ImageRequest.Builder(context).data(url).build())
+            context.imageLoader.enqueue(
+                ImageRequest.Builder(context)
+                    .data(url)
+                    .size(256)
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .build()
+            )
         }
         ExerciseVideoCache.queue(context, videos.map { it.videoUrl })
+    }
+}
+
+/**
+ * True when other sound (usually the user's own music) is already playing as the screen
+ * opens. The demo video then stays silent instead of talking over it: the video player
+ * does not pause other apps' audio. Checked once, before the workout's own beeps start.
+ */
+@Composable
+internal fun rememberOtherAudioPlaying(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.isMusicActive == true
     }
 }
 
@@ -144,6 +171,9 @@ private fun ExerciseVideoPlayer(
     }
     val currentOnError by rememberUpdatedState(onError)
     var buffering by remember { mutableStateOf(true) }
+    // Stop when the app goes to the background; carry on when it comes back.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val visible = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     // The server's thumbnail covers the player until this clip's first frame is drawn.
     var firstFrameShown by remember(url) { mutableStateOf(false) }
 
@@ -177,7 +207,7 @@ private fun ExerciseVideoPlayer(
         player.setMediaItem(MediaItem.fromUri(url))
         player.prepare()
     }
-    LaunchedEffect(playing) { player.playWhenReady = playing }
+    LaunchedEffect(playing, visible) { player.playWhenReady = playing && visible }
     LaunchedEffect(volume) { player.volume = volume.coerceIn(0f, 1f) }
 
     Box(modifier = modifier.background(VideoBg)) {

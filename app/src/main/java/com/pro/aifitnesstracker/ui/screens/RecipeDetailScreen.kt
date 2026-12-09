@@ -50,6 +50,7 @@ import com.pro.aifitnesstracker.data.meal.MealPlanApi
 import com.pro.aifitnesstracker.data.meal.RecipeDetail
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 
 /** The bottom button of the recipe detail screen (Add / Remove / Change meal). */
 internal data class RecipeDetailAction(
@@ -84,7 +85,8 @@ internal fun RecipeDetailScreen(
         failed = false
         try {
             recipe = api.getRecipe(clientId, recipeId)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
             failed = true
         }
     }

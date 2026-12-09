@@ -2,9 +2,12 @@ package com.pro.aifitnesstracker.ui.screens
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowInsetsControllerCompat
 import com.pro.aifitnesstracker.R
+import com.pro.aifitnesstracker.data.ClientIdStore
 import com.pro.aifitnesstracker.data.workout.WorkoutSettings
 import com.pro.aifitnesstracker.data.workout.WorkoutSettingsStore
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
@@ -76,6 +80,9 @@ fun SettingsScreen(
     var settings by remember { mutableStateOf(WorkoutSettingsStore.load(context)) }
     var picker by remember { mutableStateOf<String?>(null) }
     var showLanguage by remember { mutableStateOf(false) }
+    // The random ID that links this install's coach chats, scans, meal plans and sleep logs
+    // on the server. Users need it to ask for their server data to be deleted.
+    val appId = remember { ClientIdStore.getOrCreate(context) }
     fun update(s: WorkoutSettings) {
         settings = WorkoutSettingsStore.save(context, s)
     }
@@ -172,10 +179,25 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = R.drawable.ic_shield,
                     title = stringResource(R.string.settings_privacy_policy),
-                    divider = false,
                     onClick = { openPrivacyPolicy(context) }
                 )
+                SettingsRow(
+                    icon = R.drawable.ic_info,
+                    title = stringResource(R.string.settings_app_id),
+                    subtitle = appId,
+                    trailingIcon = R.drawable.ic_copy,
+                    divider = false,
+                    onClick = { copyAppId(context, appId) }
+                )
             }
+            Text(
+                text = stringResource(R.string.settings_app_id_hint),
+                fontFamily = SourceSansPro,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                color = TextSecondary,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp)
+            )
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
@@ -381,6 +403,15 @@ private fun openPrivacyPolicy(context: Context) {
         Toast.makeText(context, R.string.settings_privacy_unavailable, Toast.LENGTH_SHORT).show()
     } else {
         openUrl(context, PrivacyPolicyUrl)
+    }
+}
+
+private fun copyAppId(context: Context, appId: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.settings_app_id), appId))
+    // Android 13 and later show their own confirmation when something is copied.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(context, R.string.settings_app_id_copied, Toast.LENGTH_SHORT).show()
     }
 }
 

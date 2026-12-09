@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,6 +34,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.pro.aifitnesstracker.R
 import com.pro.aifitnesstracker.data.workout.WorkoutLog
 import com.pro.aifitnesstracker.data.workout.WorkoutLogStore
@@ -122,6 +129,55 @@ data class PlayerState(
         )
     }
 }
+
+/**
+ * Saves a running workout so it can carry on after Android closed the app in the background.
+ * Exercises are saved by id with their set length (plan sessions shorten some of them).
+ */
+internal val PlayerStateSaver = Saver<PlayerState?, Bundle>(
+    save = { state ->
+        state?.let { s ->
+            Bundle().apply {
+                putString("title", s.title)
+                putStringArrayList("ids", ArrayList(s.exercises.map { it.id }))
+                putIntArray("seconds", s.exercises.map { it.seconds }.toIntArray())
+                putInt("sets", s.sets)
+                putInt("plan", s.planSessionIndex ?: -1)
+                putInt("step", s.step)
+                putString("phase", s.phase.name)
+                putInt("remaining", s.remaining)
+                putInt("phaseLength", s.phaseLength)
+                putBoolean("paused", s.paused)
+                putLong("startedAt", s.startedAtMillis)
+            }
+        }
+    },
+    restore = { b ->
+        val ids = b.getStringArrayList("ids").orEmpty()
+        val seconds = b.getIntArray("seconds") ?: IntArray(0)
+        val exercises = ids.mapIndexedNotNull { i, id ->
+            WorkoutCatalog.exercise(id)?.let { ex -> seconds.getOrNull(i)?.let { ex.copy(seconds = it) } ?: ex }
+        }
+        val phase = PlayerPhase.entries.firstOrNull { it.name == b.getString("phase") }
+        if (exercises.isEmpty() || phase == null) {
+            null
+        } else {
+            val sets = b.getInt("sets").coerceAtLeast(1)
+            PlayerState(
+                title = b.getString("title").orEmpty(),
+                exercises = exercises,
+                sets = sets,
+                planSessionIndex = b.getInt("plan").takeIf { it >= 0 },
+                step = b.getInt("step").coerceIn(0, exercises.size * sets - 1),
+                phase = phase,
+                remaining = b.getInt("remaining"),
+                phaseLength = b.getInt("phaseLength"),
+                paused = b.getBoolean("paused"),
+                startedAtMillis = b.getLong("startedAt")
+            )
+        }
+    }
+)
 
 private fun PlayerState.work(step: Int): PlayerState {
     val s = copy(step = step, phase = PlayerPhase.Work, paused = false)
@@ -207,6 +263,7 @@ internal fun ColumnScope.WorkoutPlayerScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val otherAudioPlaying = rememberOtherAudioPlaying()
     val cues = remember { WorkoutCues(context) }
     DisposableEffect(Unit) { onDispose { cues.release() } }
     var showMusic by remember { mutableStateOf(false) }
@@ -218,13 +275,40 @@ internal fun ColumnScope.WorkoutPlayerScreen(
     }
     PreloadExerciseMedia(upcoming)
 
-    // One tick per second while running.
-    LaunchedEffect(state.phase, state.step, state.remaining, state.paused) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestState by rememberUpdatedState(state)
+    val latestSettings by rememberUpdatedState(settings)
+    val latestOnStateChange by rememberUpdatedState(onStateChange)
+
+    // One tick per second while running, timed against the clock so it doesn't drift, and
+    // only while the app is on screen: in the background the timer waits for the user.
+    // Skip / Previous / Pause restart it, so a new phase always gets a full first second.
+    LaunchedEffect(state.phase, state.step, state.paused) {
         if (state.paused || state.phase == PlayerPhase.Done) return@LaunchedEffect
-        delay(1000)
-        onStateChange(
-            if (state.remaining > 1) state.copy(remaining = state.remaining - 1) else state.advance(settings)
-        )
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var nextTick = SystemClock.elapsedRealtime() + 1000
+            while (true) {
+                delay((nextTick - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+                nextTick += 1000
+                // On screen, so this is up to date (it is redrawn many times a second).
+                val s = latestState
+                if (s.paused || s.phase == PlayerPhase.Done) break
+                latestOnStateChange(
+                    if (s.remaining > 1) s.copy(remaining = s.remaining - 1) else s.advance(latestSettings)
+                )
+            }
+        }
+    }
+    // Leaving the app mid-exercise pauses it, so the user comes back to a paused set.
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            val s = latestState
+            if (event == Lifecycle.Event.ON_STOP && s.phase == PlayerPhase.Work && !s.paused) {
+                latestOnStateChange(s.copy(paused = true))
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
     // Sounds: count the last three seconds, announce each new phase.
     LaunchedEffect(state.phase, state.step, state.remaining) {
@@ -259,7 +343,7 @@ internal fun ColumnScope.WorkoutPlayerScreen(
             playing = state.phase == PlayerPhase.Work && !state.paused,
             imageTopPadding = 30.dp,
             // Same Mute / volume as the beeps and voice in Workout setting.
-            volume = if (settings.muted) 0f else settings.volume,
+            volume = if (settings.muted || otherAudioPlaying) 0f else settings.volume,
             modifier = Modifier.fillMaxSize()
         )
         Column(

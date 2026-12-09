@@ -13,11 +13,27 @@ def escapeForBuildConfig = { String value ->
     value.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
-def fitnessApiKey = escapeForBuildConfig(localProperties.getProperty("FITNESS_API_KEY", "4df0c34638f84d2cc2ae4575fcf08a52b0a6fabb55bea4118ad4db7dabcd8711"))
-def fitnessAdminApiKey = escapeForBuildConfig(localProperties.getProperty("FITNESS_ADMIN_API_KEY", "26646a6935fb5b1a36ab56c4d2054ecff541dab393ba44393010ab092d444954"))
-def fitnessApiBaseUrl = escapeForBuildConfig(
-        localProperties.getProperty("FITNESS_API_BASE_URL", "https://fitness.aimtech.tech")
-)
+/**
+ * Secrets never live in this file: they come from local.properties (gitignored) or, on CI,
+ * from environment variables of the same name.
+ */
+def configValue = { String name, String fallback ->
+    def value = localProperties.getProperty(name) ?: providers.environmentVariable(name).orNull
+    value?.trim() ? value.trim() : fallback
+}
+
+def rawFitnessApiKey = configValue("FITNESS_API_KEY", "")
+def fitnessApiKey = escapeForBuildConfig(rawFitnessApiKey)
+def fitnessApiBaseUrl = escapeForBuildConfig(configValue("FITNESS_API_BASE_URL", "https://fitness.aimtech.tech"))
+
+// A release build without the key would ship an app that cannot reach the server.
+def buildsRelease = gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains("release") }
+if (buildsRelease && rawFitnessApiKey.isEmpty()) {
+    throw new GradleException("FITNESS_API_KEY is missing: add it to local.properties or set it as an environment variable.")
+}
+if (rawFitnessApiKey.isEmpty()) {
+    logger.warn("FITNESS_API_KEY is not set: API calls from this build will be rejected.")
+}
 
 android {
     namespace 'com.pro.aifitnesstracker'
@@ -36,13 +52,13 @@ android {
 
         buildConfigField "String", "FITNESS_API_BASE_URL", "\"${fitnessApiBaseUrl}\""
         buildConfigField "String", "FITNESS_API_KEY", "\"${fitnessApiKey}\""
-        buildConfigField "String", "FITNESS_ADMIN_API_KEY", "\"${fitnessAdminApiKey}\""
     }
 
     buildTypes {
         release {
+            // R8: shrinks, optimizes and obfuscates the release build.
             optimization {
-                enable false
+                enable true
             }
         }
     }
@@ -82,4 +98,5 @@ dependencies {
     androidTestImplementation libs.androidx.junit
     debugImplementation libs.androidx.compose.ui.test.manifest
     debugImplementation libs.androidx.compose.ui.tooling
+    debugImplementation libs.leakcanary
 }

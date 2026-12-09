@@ -2,9 +2,9 @@ package com.pro.aifitnesstracker.ui.screens
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,12 +80,14 @@ import com.pro.aifitnesstracker.ui.theme.ActionBlue
 import com.pro.aifitnesstracker.data.ClientIdStore
 import com.pro.aifitnesstracker.data.foodscan.FoodScanAnalyzeResult
 import com.pro.aifitnesstracker.data.foodscan.FoodScanApi
+import com.pro.aifitnesstracker.data.foodscan.FoodPhotos
+import com.pro.aifitnesstracker.util.AppScope
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import kotlinx.coroutines.launch
 import java.io.File
-import java.io.FileOutputStream
-import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 private val ScanPurple = Color(0xFF635BFF)
 
@@ -108,6 +111,15 @@ fun ScanFoodScreen(
 
     var step by remember { mutableStateOf<ScanFoodStep>(ScanFoodStep.Camera) }
     var isSaving by remember { mutableStateOf(false) }
+    var capturing by remember { mutableStateOf(false) }
+    var cameraFailed by remember { mutableStateOf(false) }
+
+    // Scan photos are only needed while this screen is open.
+    DisposableEffect(Unit) {
+        val app = context.applicationContext
+        AppScope.io.launch { FoodPhotos.clear(app, olderThanMillis = TimeUnit.HOURS.toMillis(1)) }
+        onDispose { AppScope.io.launch { FoodPhotos.clear(app) } }
+    }
     var cameraPermissionGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -132,15 +144,19 @@ fun ScanFoodScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val file = copyUriToCache(context, uri) ?: run {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.scan_food_failed),
-                    Toast.LENGTH_SHORT
-                ).show()
-                return@rememberLauncherForActivityResult
+            // The picked photo may have to be downloaded first: copy it off the main thread.
+            scope.launch {
+                val file = FoodPhotos.copyToScanFolder(context, uri)
+                if (file == null) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.scan_food_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    step = ScanFoodStep.Analyzing(Uri.fromFile(file), file)
+                }
             }
-            step = ScanFoodStep.Analyzing(Uri.fromFile(file), file)
         }
     }
 
@@ -179,6 +195,7 @@ fun ScanFoodScreen(
                             ).show()
                             onBack()
                         } catch (e: Exception) {
+                            e.rethrowIfCancellation()
                             Toast.makeText(
                                 context,
                                 e.message ?: context.getString(R.string.scan_food_failed),
@@ -196,16 +213,20 @@ fun ScanFoodScreen(
         is ScanFoodStep.Analyzing -> {
             BackHandler { step = ScanFoodStep.Camera }
             LaunchedEffect(current.imageFile.absolutePath) {
+                val upload = FoodPhotos.prepareUpload(context, current.imageFile)
                 try {
-                    val analyzed = api.analyze(current.imageFile, clientId)
+                    val analyzed = api.analyze(upload, clientId)
                     step = ScanFoodStep.Result(current.imageUri, analyzed)
                 } catch (e: Exception) {
+                    e.rethrowIfCancellation()
                     Toast.makeText(
                         context,
                         e.message ?: context.getString(R.string.scan_food_failed),
                         Toast.LENGTH_LONG
                     ).show()
                     step = ScanFoodStep.Camera
+                } finally {
+                    AppScope.io.launch { FoodPhotos.deleteUpload(upload, current.imageFile) }
                 }
             }
             ScanFoodCameraContent(
@@ -224,19 +245,27 @@ fun ScanFoodScreen(
             ScanFoodCameraContent(
                 previewImageUri = null,
                 analyzing = false,
-                cameraEnabled = cameraPermissionGranted,
+                cameraEnabled = cameraPermissionGranted && !cameraFailed,
                 onBack = onBack,
+                onCameraError = {
+                    cameraFailed = true
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.camera_unavailable),
+                        Toast.LENGTH_LONG
+                    ).show()
+                },
                 onCapture = { imageCapture ->
-                    val photoFile = File(
-                        context.cacheDir,
-                        "food_scan_${System.currentTimeMillis()}.jpg"
-                    )
+                    if (capturing) return@ScanFoodCameraContent
+                    capturing = true
+                    val photoFile = FoodPhotos.newCaptureFile(context)
                     val output = ImageCapture.OutputFileOptions.Builder(photoFile).build()
                     imageCapture.takePicture(
                         output,
                         ContextCompat.getMainExecutor(context),
                         object : ImageCapture.OnImageSavedCallback {
                             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                                capturing = false
                                 step = ScanFoodStep.Analyzing(
                                     Uri.fromFile(photoFile),
                                     photoFile
@@ -244,6 +273,7 @@ fun ScanFoodScreen(
                             }
 
                             override fun onError(exception: ImageCaptureException) {
+                                capturing = false
                                 Toast.makeText(
                                     context,
                                     exception.message
@@ -277,6 +307,7 @@ private fun ScanFoodCameraContent(
     onCapture: (ImageCapture) -> Unit,
     onOpenGallery: () -> Unit,
     onRequestPermission: () -> Unit = {},
+    onCameraError: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
@@ -301,7 +332,8 @@ private fun ScanFoodCameraContent(
         } else if (cameraEnabled) {
             CameraPreview(
                 modifier = Modifier.fillMaxSize(),
-                onImageCaptureReady = { imageCapture = it }
+                onImageCaptureReady = { imageCapture = it },
+                onCameraError = onCameraError
             )
         } else {
             Box(
@@ -447,7 +479,8 @@ private fun ScanFoodCameraContent(
 @Composable
 private fun CameraPreview(
     modifier: Modifier = Modifier,
-    onImageCaptureReady: (ImageCapture) -> Unit
+    onImageCaptureReady: (ImageCapture) -> Unit,
+    onCameraError: () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
@@ -457,34 +490,44 @@ private fun CameraPreview(
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
     }
-    val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+    val currentOnReady by rememberUpdatedState(onImageCaptureReady)
+    val currentOnError by rememberUpdatedState(onCameraError)
 
     DisposableEffect(lifecycleOwner) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-        val mainExecutor = ContextCompat.getMainExecutor(context)
-        val listener = Runnable {
-            val cameraProvider = cameraProviderFuture.get()
-            val preview = Preview.Builder().build().also {
-                it.surfaceProvider = previewView.surfaceProvider
-            }
-            val imageCapture = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                .build()
-            onImageCaptureReady(imageCapture)
-            cameraProvider.unbindAll()
-            cameraProvider.bindToLifecycle(
-                lifecycleOwner,
-                CameraSelector.DEFAULT_BACK_CAMERA,
-                preview,
-                imageCapture
-            )
+        val preview = Preview.Builder().build().also {
+            it.surfaceProvider = previewView.surfaceProvider
         }
-        cameraProviderFuture.addListener(listener, mainExecutor)
-        onDispose {
-            runCatching {
-                ProcessCameraProvider.getInstance(context).get().unbindAll()
+        val imageCapture = ImageCapture.Builder()
+            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+            .build()
+        var disposed = false
+        var boundProvider: ProcessCameraProvider? = null
+        val listener = Runnable {
+            // The screen may have closed while the camera was starting: don't open it then.
+            if (disposed) return@Runnable
+            try {
+                val cameraProvider = cameraProviderFuture.get()
+                cameraProvider.unbindAll()
+                cameraProvider.bindToLifecycle(
+                    lifecycleOwner,
+                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview,
+                    imageCapture
+                )
+                boundProvider = cameraProvider
+                currentOnReady(imageCapture)
+            } catch (e: Exception) {
+                // No back camera, camera in use by another app, or the camera failed to start.
+                Log.w("ScanFoodScreen", "Camera could not be started", e)
+                currentOnError()
             }
-            cameraExecutor.shutdown()
+        }
+        cameraProviderFuture.addListener(listener, ContextCompat.getMainExecutor(context))
+        onDispose {
+            disposed = true
+            // Only touch the provider when it is ready: get() would block the main thread.
+            boundProvider?.unbind(preview, imageCapture)
         }
     }
 
@@ -548,18 +591,5 @@ private fun ScanLine(modifier: Modifier = Modifier) {
                     )
                 )
         )
-    }
-}
-
-internal fun copyUriToCache(context: Context, uri: Uri): File? {
-    return try {
-        val extension = context.contentResolver.getType(uri)?.substringAfter('/') ?: "jpg"
-        val outFile = File(context.cacheDir, "food_gallery_${System.currentTimeMillis()}.$extension")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(outFile).use { output -> input.copyTo(output) }
-        } ?: return null
-        outFile
-    } catch (_: Exception) {
-        null
     }
 }

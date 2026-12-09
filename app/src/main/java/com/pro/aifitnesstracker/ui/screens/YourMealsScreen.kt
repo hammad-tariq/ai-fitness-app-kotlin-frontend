@@ -54,6 +54,8 @@ import com.pro.aifitnesstracker.data.meal.MealType
 import com.pro.aifitnesstracker.data.meal.RecipeSummary
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
+import com.pro.aifitnesstracker.util.runCatchingCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -94,7 +96,7 @@ fun YourMealsScreen(
                 val mineJob = async { api.listMyRecipes(clientId).items }
                 // Recipes the user picked for the days in the planner strip.
                 val dayJobs = days.map { day ->
-                    async { day to runCatching { api.getDay(clientId, day.apiDate) }.getOrNull() }
+                    async { day to runCatchingCancellable { api.getDay(clientId, day.apiDate) }.getOrNull() }
                 }
                 recipes = mineJob.await()
                 planned = dayJobs.awaitAll().flatMap { (day, plan) ->
@@ -106,6 +108,7 @@ fun YourMealsScreen(
                 }
             }
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             Toast.makeText(
                 context,
                 e.message ?: context.getString(R.string.meal_load_failed),
@@ -136,6 +139,7 @@ fun YourMealsScreen(
                     api.deleteEntry(clientId, meal.slot.entryId)
                     planned = planned.filterNot { it.slot.entryId == meal.slot.entryId }
                 } catch (e: Exception) {
+                    e.rethrowIfCancellation()
                     Toast.makeText(
                         context,
                         e.message ?: context.getString(R.string.meal_update_failed),
@@ -242,6 +246,7 @@ fun YourMealsScreen(
                         recipes = recipes.filterNot { it.id == recipe.id }
                         pendingDelete = null
                     } catch (e: Exception) {
+                        e.rethrowIfCancellation()
                         Toast.makeText(
                             context,
                             e.message ?: context.getString(R.string.meal_update_failed),

@@ -84,13 +84,16 @@ object SleepTrackingStore {
         manager.notify(NOTIFICATION_ID, notification)
     }
 
+    private val FractionalSeconds = Regex("\\.\\d+")
+    private val ServerTimePatterns =
+        listOf("yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss")
+
     /** Server times look like 2026-11-30T13:43:10.176690Z (microseconds, UTC). */
     fun parseServerTime(raw: String?): Long? {
         if (raw.isNullOrBlank()) return null
         // Drop fractional seconds: SimpleDateFormat would read 176690 as milliseconds.
-        val trimmed = raw.replace(Regex("\\.\\d+"), "")
-        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss")
-        for (pattern in patterns) {
+        val trimmed = raw.replace(FractionalSeconds, "")
+        for (pattern in ServerTimePatterns) {
             runCatching {
                 val sdf = SimpleDateFormat(pattern, Locale.US)
                 if (!pattern.endsWith("XXX")) sdf.timeZone = TimeZone.getTimeZone("UTC")

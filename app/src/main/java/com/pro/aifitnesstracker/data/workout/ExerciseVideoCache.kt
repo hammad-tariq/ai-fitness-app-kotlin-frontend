@@ -3,6 +3,8 @@ package com.pro.aifitnesstracker.data.workout
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSpec
@@ -28,7 +30,8 @@ import java.io.File
  */
 @OptIn(UnstableApi::class)
 object ExerciseVideoCache {
-    private const val MaxBytes = 500L * 1024 * 1024
+    /** Lives in the cache folder, which Android trims when storage runs low; 200 MB holds plenty of clips. */
+    private const val MaxBytes = 200L * 1024 * 1024
 
     @Volatile
     private var cache: SimpleCache? = null
@@ -52,9 +55,21 @@ object ExerciseVideoCache {
             )
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-    /** A player that reads through the disk cache, starting as soon as ~1s is buffered. */
+    /**
+     * A player that reads through the disk cache, starting as soon as ~1s is buffered.
+     * It does not take audio focus, so the user's own music keeps playing during a workout,
+     * and it pauses if headphones are unplugged instead of switching to the loudspeaker.
+     */
     fun newPlayer(context: Context): ExoPlayer =
         ExoPlayer.Builder(context.applicationContext)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ false
+            )
+            .setHandleAudioBecomingNoisy(true)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory(context)))
             .setLoadControl(
                 DefaultLoadControl.Builder()

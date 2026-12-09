@@ -34,6 +34,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +85,47 @@ sealed interface WorkoutRoute {
     data class PlanSession(val index: Int) : WorkoutRoute
 }
 
+/** The workout screens as text (e.g. "Program:full_body"), for saving across a background close. */
+private fun WorkoutRoute.encode(): String = when (this) {
+    is WorkoutRoute.FocusAreaList -> "FocusAreaList:${area?.name.orEmpty()}"
+    WorkoutRoute.PickForYou -> "PickForYou"
+    WorkoutRoute.Warmups -> "Warmups"
+    is WorkoutRoute.Program -> "Program:$id"
+    is WorkoutRoute.CustomProgram -> "CustomProgram:$id"
+    WorkoutRoute.CreateYourOwn -> "CreateYourOwn"
+    WorkoutRoute.SelectExercises -> "SelectExercises"
+    WorkoutRoute.NewTraining -> "NewTraining"
+    is WorkoutRoute.Instruction -> "Instruction:$exerciseId"
+    WorkoutRoute.Settings -> "Settings"
+    WorkoutRoute.Player -> "Player"
+    is WorkoutRoute.PlanSession -> "PlanSession:$index"
+}
+
+private fun decodeWorkoutRoute(text: String): WorkoutRoute? {
+    val arg = text.substringAfter(':', "")
+    return when (text.substringBefore(':')) {
+        "FocusAreaList" -> WorkoutRoute.FocusAreaList(FocusArea.entries.firstOrNull { it.name == arg })
+        "PickForYou" -> WorkoutRoute.PickForYou
+        "Warmups" -> WorkoutRoute.Warmups
+        "Program" -> WorkoutRoute.Program(arg)
+        "CustomProgram" -> WorkoutRoute.CustomProgram(arg)
+        "CreateYourOwn" -> WorkoutRoute.CreateYourOwn
+        "SelectExercises" -> WorkoutRoute.SelectExercises
+        "NewTraining" -> WorkoutRoute.NewTraining
+        "Instruction" -> WorkoutRoute.Instruction(arg)
+        "Settings" -> WorkoutRoute.Settings
+        "Player" -> WorkoutRoute.Player
+        "PlanSession" -> arg.toIntOrNull()?.let { WorkoutRoute.PlanSession(it) }
+        else -> null
+    }
+}
+
+/** Saves the stack of workout screens with the rest of the app's screen state. */
+internal val WorkoutStackSaver = Saver<List<WorkoutRoute>, ArrayList<String>>(
+    save = { stack -> ArrayList(stack.map { it.encode() }) },
+    restore = { saved -> saved.mapNotNull(::decodeWorkoutRoute) }
+)
+
 /** Training being built on the "Create your own" screens. */
 private data class WorkoutDraft(
     val id: String? = null,
@@ -89,6 +133,20 @@ private data class WorkoutDraft(
     val named: Boolean = false,
     val exerciseIds: List<String> = emptyList(),
     val unchecked: Set<String> = emptySet()
+)
+
+private val WorkoutDraftSaver = listSaver<WorkoutDraft, Any>(
+    save = { listOf(it.id.orEmpty(), it.name, it.named, ArrayList(it.exerciseIds), ArrayList(it.unchecked)) },
+    restore = { saved ->
+        @Suppress("UNCHECKED_CAST")
+        WorkoutDraft(
+            id = (saved[0] as String).ifEmpty { null },
+            name = saved[1] as String,
+            named = saved[2] as Boolean,
+            exerciseIds = saved[3] as List<String>,
+            unchecked = (saved[4] as List<String>).toSet()
+        )
+    }
 )
 
 /** Header colour of plan sessions, same lavender as the Home plan card. */
@@ -110,9 +168,10 @@ fun WorkoutFlowHost(
     val route = stack.lastOrNull() ?: return
     val context = LocalContext.current
     var customWorkouts by remember { mutableStateOf(CustomWorkoutStore.load(context)) }
-    var draft by remember { mutableStateOf(WorkoutDraft()) }
+    // The training being built and the workout being played survive a background close.
+    var draft by rememberSaveable(stateSaver = WorkoutDraftSaver) { mutableStateOf(WorkoutDraft()) }
     var settings by remember { mutableStateOf(WorkoutSettingsStore.load(context)) }
-    var player by remember { mutableStateOf<PlayerState?>(null) }
+    var player by rememberSaveable(stateSaver = PlayerStateSaver) { mutableStateOf<PlayerState?>(null) }
 
     fun push(r: WorkoutRoute) = onStackChange(stack + r)
     fun pop() = onStackChange(stack.dropLast(1))

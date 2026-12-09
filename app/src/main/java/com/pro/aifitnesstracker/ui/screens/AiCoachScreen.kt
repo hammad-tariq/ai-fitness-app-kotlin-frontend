@@ -93,6 +93,7 @@ import com.pro.aifitnesstracker.data.coach.CoachSuggestion
 import com.pro.aifitnesstracker.ui.theme.ActionBlue
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -113,6 +114,8 @@ private const val PendingUserId = -1
 @Composable
 fun AiCoachScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    // Replies can land after the user left the screen; don't hold on to the Activity for them.
+    val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
     val api = remember { CoachApi() }
     val clientId = remember { ClientIdStore.getOrCreate(context) }
@@ -132,8 +135,8 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
 
     fun toast(message: String?) {
         Toast.makeText(
-            context.applicationContext,
-            message ?: context.getString(R.string.coach_error),
+            appContext,
+            message ?: appContext.getString(R.string.coach_error),
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -142,7 +145,8 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
         if (home != null) return@LaunchedEffect
         try {
             home = api.getHome(clientId)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
             // Fallback strings are used when the home payload is unavailable.
         }
     }
@@ -155,6 +159,7 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
         try {
             messages.addAll(api.getConversation(clientId, id).messages)
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             toast(e.message)
         } finally {
             loadingConversation = false
@@ -173,7 +178,8 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
         sending = true
         messages.add(CoachMessage(PendingUserId, isUser = true, content = suggestion?.label ?: message, feedback = null, refused = false))
         // Store scope, not the screen's: the reply still arrives if the user leaves the tab.
-        CoachSessionStore.scope.launch {
+        val generation = ++CoachSessionStore.sendGeneration
+        CoachSessionStore.sendJob = CoachSessionStore.scope.launch {
             try {
                 val result = api.chat(clientId, message, conversationId, suggestion?.id)
                 conversationId = result.conversationId
@@ -181,11 +187,15 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
                 messages.add(result.userMessage)
                 messages.add(result.assistantMessage)
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 messages.removeAll { it.id == PendingUserId }
                 input = message
                 toast(e.message)
             } finally {
-                sending = false
+                if (CoachSessionStore.sendGeneration == generation) {
+                    sending = false
+                    CoachSessionStore.sendJob = null
+                }
             }
         }
     }
@@ -205,6 +215,7 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
                 val index = messages.indexOfFirst { it.id == message.id }
                 if (index >= 0) messages[index] = updated
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 toast(e.message)
             } finally {
                 busyMessageId = null
@@ -220,6 +231,7 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
             try {
                 replace(api.sendFeedback(clientId, message.id, value))
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 replace(previous)
                 toast(e.message)
             }
@@ -232,13 +244,23 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
             try {
                 shareCoachConversation(context, api, clientId, id)
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 toast(e.message)
             }
         }
     }
 
+    /** Drops a reply still on its way, so it can't land in the chat opened next. */
+    fun cancelPendingSend() {
+        CoachSessionStore.sendGeneration++
+        CoachSessionStore.sendJob?.cancel()
+        CoachSessionStore.sendJob = null
+        sending = false
+    }
+
     fun startNewChat() {
         tts.stop()
+        cancelPendingSend()
         conversationId = null
         messages.clear()
         input = ""
@@ -279,6 +301,7 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
                 showHistory = false
                 if (id != conversationId) {
                     tts.stop()
+                    cancelPendingSend()
                     messages.clear()
                     conversationId = id
                 }
@@ -803,6 +826,7 @@ private fun CoachHistoryScreen(
         try {
             items = api.listConversations(clientId)
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             Toast.makeText(context, e.message ?: context.getString(R.string.coach_error), Toast.LENGTH_SHORT).show()
         } finally {
             loading = false
@@ -847,6 +871,7 @@ private fun CoachHistoryScreen(
                                 try {
                                     shareCoachConversation(context, api, clientId, item.id)
                                 } catch (e: Exception) {
+                                    e.rethrowIfCancellation()
                                     Toast.makeText(context, e.message ?: context.getString(R.string.coach_error), Toast.LENGTH_SHORT).show()
                                 }
                             }
@@ -873,6 +898,7 @@ private fun CoachHistoryScreen(
                             items = items.filterNot { it.id == item.id }
                             if (item.id == activeConversationId) onDeletedActive()
                         } catch (e: Exception) {
+                            e.rethrowIfCancellation()
                             Toast.makeText(context, e.message ?: context.getString(R.string.coach_error), Toast.LENGTH_SHORT).show()
                         }
                     }
@@ -1027,8 +1053,11 @@ private fun formatCoachText(raw: String): AnnotatedString = buildAnnotatedString
     }
 }
 
+private val MarkdownHeading = Regex("(?m)^\\s*#+\\s*")
+private val MarkdownBullet = Regex("(?m)^\\s*[*-] ")
+
 private fun plainText(raw: String): String =
-    raw.replace("**", "").replace(Regex("(?m)^\\s*#+\\s*"), "").replace(Regex("(?m)^\\s*[*-] "), "")
+    raw.replace("**", "").replace(MarkdownHeading, "").replace(MarkdownBullet, "")
 
 private fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return

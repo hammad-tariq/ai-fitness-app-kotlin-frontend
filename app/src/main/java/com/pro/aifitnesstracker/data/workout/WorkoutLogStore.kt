@@ -1,6 +1,8 @@
 package com.pro.aifitnesstracker.data.workout
 
 import android.content.Context
+import com.pro.aifitnesstracker.util.AppScope
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -49,8 +51,16 @@ object WorkoutLogStore {
     fun since(context: Context, fromMillis: Long): List<WorkoutLog> =
         all(context).filter { it.startedAtMillis >= fromMillis }
 
-    /** Inserts or replaces the log with the same [WorkoutLog.startedAtMillis]. */
+    /**
+     * Inserts or replaces the log with the same [WorkoutLog.startedAtMillis]. The workout
+     * player saves on every set, so this runs off the main thread, one save at a time in order.
+     */
     fun save(context: Context, log: WorkoutLog) {
+        val app = context.applicationContext
+        AppScope.io.launch(AppScope.serialIo) { write(app, log) }
+    }
+
+    private fun write(context: Context, log: WorkoutLog) {
         val cutoff = System.currentTimeMillis() - KeepFor
         val updated = (all(context).filter {
             it.startedAtMillis != log.startedAtMillis && it.startedAtMillis >= cutoff

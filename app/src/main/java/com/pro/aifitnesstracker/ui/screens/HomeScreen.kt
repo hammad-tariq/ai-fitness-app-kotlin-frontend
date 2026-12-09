@@ -47,11 +47,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pro.aifitnesstracker.R
 import com.pro.aifitnesstracker.data.meal.MealPlanDay
 import com.pro.aifitnesstracker.data.meal.MealType
@@ -95,6 +97,7 @@ import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BrandPrimary
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import kotlinx.coroutines.flow.drop
 
 private enum class WeightSetupStep {
     None,
@@ -194,26 +197,33 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var showStepsDaily by remember { mutableStateOf(false) }
-    var showWeightProgress by remember { mutableStateOf(false) }
-    var showActivity by remember { mutableStateOf(false) }
-    var showScanFood by remember { mutableStateOf(false) }
-    var showSleepTracker by remember { mutableStateOf(false) }
-    var showMealPlanner by remember { mutableStateOf(false) }
-    var mealPlannerDayIndex by remember { mutableIntStateOf(0) }
-    var nutritionDayIndex by remember { mutableIntStateOf(0) }
+    // Where the user is in the app is saved, so coming back after Android closed the app in
+    // the background (or after a rotation) reopens the same screen instead of Home.
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showStepsDaily by rememberSaveable { mutableStateOf(false) }
+    var showWeightProgress by rememberSaveable { mutableStateOf(false) }
+    var showActivity by rememberSaveable { mutableStateOf(false) }
+    var showScanFood by rememberSaveable { mutableStateOf(false) }
+    var showSleepTracker by rememberSaveable { mutableStateOf(false) }
+    var showMealPlanner by rememberSaveable { mutableStateOf(false) }
+    var mealPlannerDayIndex by rememberSaveable { mutableIntStateOf(0) }
+    var nutritionDayIndex by rememberSaveable { mutableIntStateOf(0) }
+    // The daily nutrition sheet shows a plan loaded from the server, so it is not restored.
     var showNutritionSheet by remember { mutableStateOf(false) }
     var nutritionSheetPlan by remember { mutableStateOf<MealPlanDay?>(null) }
-    var addMealSheetType by remember { mutableStateOf<MealType?>(null) }
-    var mealPlannerEntry by remember { mutableStateOf<MealPlannerEntry?>(null) }
+    var addMealSheetType by rememberSaveable { mutableStateOf<MealType?>(null) }
+    var mealPlannerEntry by rememberSaveable(stateSaver = MealPlannerEntrySaver) {
+        mutableStateOf<MealPlannerEntry?>(null)
+    }
     val nutritionDays = rememberPlannerDays()
     var waterSettings by remember { mutableStateOf(WaterIntakeStore.settings(context)) }
     var showEditWater by remember { mutableStateOf(false) }
-    var showExitScreen by remember { mutableStateOf(false) }
-    var workoutStack by remember { mutableStateOf(emptyList<WorkoutRoute>()) }
-    var showAssessment by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
+    var showExitScreen by rememberSaveable { mutableStateOf(false) }
+    var workoutStack by rememberSaveable(stateSaver = WorkoutStackSaver) {
+        mutableStateOf(emptyList<WorkoutRoute>())
+    }
+    var showAssessment by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var profile by remember { mutableStateOf(WorkoutPlanStore.loadProfile(context)) }
 
     /** Opens the meal planner straight on [entry] for the day selected in the Nutrition tab. */
@@ -223,10 +233,16 @@ fun HomeScreen(
         mealPlannerDayIndex = nutritionDayIndex
         showMealPlanner = true
     }
-    var weightSetupStep by remember { mutableStateOf(WeightSetupStep.None) }
-    var pendingCurrentWeight by remember { mutableStateOf<Float?>(null) }
-    var weightState by remember { mutableStateOf(WeightTrackerState()) }
-    val stepState by StepCounterTracker.state.collectAsState()
+    var weightSetupStep by rememberSaveable { mutableStateOf(WeightSetupStep.None) }
+    var pendingCurrentWeight by rememberSaveable { mutableStateOf<Float?>(null) }
+    var weightState by remember { mutableStateOf(WeightStore.load(context)) }
+    // Every change to the weight tracker is written to the device.
+    LaunchedEffect(Unit) {
+        snapshotFlow { weightState }.drop(1).collect { WeightStore.save(context, it) }
+    }
+    val stepState by StepCounterTracker.state.collectAsStateWithLifecycle()
+    // Ask for the step permissions once, not again after every rotation or return to Home.
+    var askedStepPermissions by rememberSaveable { mutableStateOf(false) }
 
     fun startStepTracking() {
         StepCounterTracker.start(context)
@@ -265,7 +281,8 @@ fun HomeScreen(
         StepCounterTracker.init(context)
         if (hasStepPermissions()) {
             startStepTracking()
-        } else {
+        } else if (!askedStepPermissions) {
+            askedStepPermissions = true
             val needed = buildList {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     add(Manifest.permission.ACTIVITY_RECOGNITION)

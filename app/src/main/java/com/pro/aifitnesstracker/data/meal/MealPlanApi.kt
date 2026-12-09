@@ -1,24 +1,24 @@
 package com.pro.aifitnesstracker.data.meal
 
-import com.pro.aifitnesstracker.data.ApiConfig
+import com.pro.aifitnesstracker.data.network.Http
+import com.pro.aifitnesstracker.data.network.apiRequest
+import com.pro.aifitnesstracker.data.network.encode
+import com.pro.aifitnesstracker.data.network.optStringOrNull
+import com.pro.aifitnesstracker.data.network.sendForBody
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 class MealPlanApi(
-    private val client: OkHttpClient = defaultClient()
+    private val client: OkHttpClient = Http.client
 ) {
     /** [date] is formatted as yyyy-MM-dd. */
     suspend fun getDay(clientId: String, date: String): MealPlanDay = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/meal-plans/day" +
+        val url = "/api/meal-plans/day" +
             "?client_id=${encode(clientId)}&date=${encode(date)}"
         execute(baseRequest(url, clientId).get().build()) { parseDay(JSONObject(it)) }
     }
@@ -28,7 +28,7 @@ class MealPlanApi(
         mealType: MealType,
         planDate: String
     ): RecipeList = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/recipes" +
+        val url = "/api/recipes" +
             "?client_id=${encode(clientId)}" +
             "&meal_type=${encode(mealType.apiValue)}" +
             "&plan_date=${encode(planDate)}" +
@@ -48,16 +48,15 @@ class MealPlanApi(
             put("meal_type", mealType.apiValue)
             put("recipe_id", recipeId)
         }
-        val request = baseRequest("${ApiConfig.BASE_URL}/api/meal-plans/entries", clientId)
-            .header("Content-Type", "application/json")
-            .post(payload.toString().toRequestBody(JsonMediaType))
+        val request = baseRequest("/api/meal-plans/entries", clientId)
+            .post(payload.toString().toRequestBody(Http.JsonMediaType))
             .build()
         execute(request) { }
     }
 
     /** Recipes the user created themselves ("Your Meals"). */
     suspend fun listMyRecipes(clientId: String): RecipeList = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/recipes/mine?client_id=${encode(clientId)}&limit=100"
+        val url = "/api/recipes/mine?client_id=${encode(clientId)}&limit=100"
         execute(baseRequest(url, clientId).get().build()) { parseRecipeList(JSONObject(it)) }
     }
 
@@ -77,15 +76,14 @@ class MealPlanApi(
             draft.fiberG?.let { put("fiber_g", it) }
             put("ingredients", JSONArray().apply { draft.ingredients.forEach { put(it) } })
         }
-        val request = baseRequest("${ApiConfig.BASE_URL}/api/recipes", clientId)
-            .header("Content-Type", "application/json")
-            .post(payload.toString().toRequestBody(JsonMediaType))
+        val request = baseRequest("/api/recipes", clientId)
+            .post(payload.toString().toRequestBody(Http.JsonMediaType))
             .build()
         execute(request) { JSONObject(it).getInt("id") }
     }
 
     suspend fun deleteRecipe(clientId: String, recipeId: Int): Unit = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/recipes/$recipeId?client_id=${encode(clientId)}"
+        val url = "/api/recipes/$recipeId?client_id=${encode(clientId)}"
         execute(baseRequest(url, clientId).delete().build()) { }
     }
 
@@ -114,38 +112,27 @@ class MealPlanApi(
             fiberG?.let { put("fiber_g", it) }
             put("ingredient_count", ingredientCount.coerceIn(0, 100))
         }
-        val request = baseRequest("${ApiConfig.BASE_URL}/api/meal-plans/entries/from-scan", clientId)
-            .header("Content-Type", "application/json")
-            .post(payload.toString().toRequestBody(JsonMediaType))
+        val request = baseRequest("/api/meal-plans/entries/from-scan", clientId)
+            .post(payload.toString().toRequestBody(Http.JsonMediaType))
             .build()
         execute(request) { }
     }
 
     suspend fun getRecipe(clientId: String, recipeId: Int): RecipeDetail = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/recipes/$recipeId?client_id=${encode(clientId)}"
+        val url = "/api/recipes/$recipeId?client_id=${encode(clientId)}"
         execute(baseRequest(url, clientId).get().build()) { parseRecipeDetail(JSONObject(it)) }
     }
 
     suspend fun deleteEntry(clientId: String, entryId: Int): Unit = withContext(Dispatchers.IO) {
-        val url = "${ApiConfig.BASE_URL}/api/meal-plans/entries/$entryId" +
+        val url = "/api/meal-plans/entries/$entryId" +
             "?client_id=${encode(clientId)}"
         execute(baseRequest(url, clientId).delete().build()) { }
     }
 
-    private fun baseRequest(url: String, clientId: String): Request.Builder =
-        Request.Builder()
-            .url(url)
-            .header("X-API-Key", ApiConfig.API_KEY)
-            .header("X-Client-Id", clientId)
+    private fun baseRequest(path: String, clientId: String): Request.Builder = apiRequest(path, clientId)
 
-    private inline fun <T> execute(request: Request, parse: (String) -> T): T =
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IOException(parseErrorMessage(raw, response.code))
-            }
-            parse(raw)
-        }
+    private suspend inline fun <T> execute(request: Request, parse: (String) -> T): T =
+        parse(client.sendForBody(request))
 
     private fun parseDay(json: JSONObject): MealPlanDay {
         val n = json.optJSONObject("nutrition") ?: JSONObject()
@@ -226,46 +213,5 @@ class MealPlanApi(
             items = items,
             emptyHint = json.optStringOrNull("empty_hint")
         )
-    }
-
-    private fun parseErrorMessage(raw: String, code: Int): String {
-        if (raw.isBlank()) return "Request failed ($code)"
-        return try {
-            val json = JSONObject(raw)
-            when {
-                json.has("detail") -> when (val detail = json.get("detail")) {
-                    is JSONArray -> detail.optJSONObject(0)?.optString("msg") ?: detail.toString()
-                    else -> detail.toString()
-                }
-                json.has("message") -> json.getString("message")
-                else -> raw
-            }
-        } catch (_: Exception) {
-            raw
-        }
-    }
-
-    private fun encode(value: String): String =
-        java.net.URLEncoder.encode(value, Charsets.UTF_8.name())
-
-    private fun JSONObject.optStringOrNull(key: String): String? {
-        if (!has(key) || isNull(key)) return null
-        return optString(key, "").trim().ifBlank { null }
-    }
-
-    companion object {
-        private val JsonMediaType = "application/json; charset=utf-8".toMediaType()
-
-        private fun defaultClient(): OkHttpClient {
-            val logging = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-            }
-            return OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .addInterceptor(logging)
-                .build()
-        }
     }
 }

@@ -1,5 +1,6 @@
 package com.pro.aifitnesstracker.data.sleep
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -9,8 +10,10 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.Build
@@ -20,8 +23,11 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.pro.aifitnesstracker.MainActivity
 import com.pro.aifitnesstracker.R
 import java.util.Calendar
@@ -150,25 +156,117 @@ object SleepAlarmScheduler {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }
 
-/** Starts the ringing at alarm time, and re-schedules the alarm after a reboot. */
+/**
+ * Starts the ringing at alarm time, handles the fallback notification's buttons, and
+ * re-schedules the alarm after a reboot, an update or a change of the exact-alarm permission.
+ */
 class SleepAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_RING -> {
-                val service = Intent(context, SleepAlarmService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(service)
-                } else {
-                    context.startService(service)
-                }
+            ACTION_RING -> ring(context)
+            ACTION_STOP -> SleepAlarmNotification.cancel(context)
+            ACTION_SNOOZE -> {
+                SleepAlarmNotification.cancel(context)
+                SleepAlarmScheduler.snooze(context)
             }
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
-                SleepAlarmScheduler.schedule(context)
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            ACTION_EXACT_ALARM_PERMISSION_CHANGED -> SleepAlarmScheduler.schedule(context)
         }
+    }
+
+    private fun ring(context: Context) {
+        // Only an exact alarm (setAlarmClock) may start a foreground service from the
+        // background on Android 12+. Without that permission, or if Android refuses anyway,
+        // ring with an alarm notification instead of crashing.
+        if (SleepAlarmScheduler.canRingOnTime(context)) {
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, SleepAlarmService::class.java))
+                return
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Alarm service not allowed to start; using a notification", e)
+            }
+        }
+        SleepAlarmNotification.show(context)
+        SleepAlarmScheduler.afterRing(context)
     }
 
     companion object {
         const val ACTION_RING = "com.pro.aifitnesstracker.SLEEP_ALARM_RING"
+        internal const val ACTION_STOP = "com.pro.aifitnesstracker.SLEEP_ALARM_STOP"
+        internal const val ACTION_SNOOZE = "com.pro.aifitnesstracker.SLEEP_ALARM_SNOOZE"
+        private const val ACTION_EXACT_ALARM_PERMISSION_CHANGED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+        private const val TAG = "SleepAlarmReceiver"
+    }
+}
+
+/**
+ * Wake-up notification used when the ringing service can't run: the channel plays the
+ * alarm sound, repeating ("insistent") until the user taps Stop or Snooze.
+ */
+internal object SleepAlarmNotification {
+    private const val CHANNEL_ID = "sleep_alarm_ring_channel"
+    private const val NOTIFICATION_ID = 1403
+    private const val TIMEOUT_MS = 5 * 60_000L
+
+    fun show(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    context.getString(R.string.sleep_alarm_channel),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    setSound(
+                        sound,
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 800, 600)
+                }
+            )
+        }
+        fun action(action: String, code: Int) = PendingIntent.getBroadcast(
+            context, code,
+            Intent(context, SleepAlarmReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val open = PendingIntent.getActivity(
+            context, NOTIFICATION_ID, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val time = android.text.format.DateFormat.getTimeFormat(context).format(System.currentTimeMillis())
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_moon_stars)
+            .setContentTitle(context.getString(R.string.sleep_alarm_title))
+            .setContentText(context.getString(R.string.sleep_alarm_text, time))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setSound(sound, AudioManager.STREAM_ALARM)
+            .setVibrate(longArrayOf(0, 800, 600))
+            .setContentIntent(open)
+            .setFullScreenIntent(open, true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(TIMEOUT_MS)
+            .addAction(0, context.getString(R.string.sleep_alarm_stop), action(SleepAlarmReceiver.ACTION_STOP, 4))
+            .addAction(0, context.getString(R.string.sleep_alarm_snooze), action(SleepAlarmReceiver.ACTION_SNOOZE, 5))
+            .build()
+            .apply { flags = flags or Notification.FLAG_INSISTENT }
+        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+    }
+
+    fun cancel(context: Context) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 }
 
@@ -191,40 +289,59 @@ class SleepAlarmService : Service() {
                 return START_NOT_STICKY
             }
         }
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            buildNotification(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            } else {
-                0
-            }
-        )
+        try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                } else {
+                    0
+                }
+            )
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Alarm could not go foreground; using a notification", e)
+            SleepAlarmNotification.show(this)
+            finish()
+            return START_NOT_STICKY
+        }
         startRinging()
         // Don't ring forever if nobody is there.
+        handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ finish() }, MAX_RING_MS)
         return START_NOT_STICKY
     }
 
     private fun startRinging() {
-        if (player != null) return
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        player = runCatching {
-            MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                setDataSource(this@SleepAlarmService, uri)
-                isLooping = true
-                prepare()
-                start()
+        if (player == null) {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            if (uri != null) {
+                val mediaPlayer = MediaPlayer()
+                player = mediaPlayer
+                try {
+                    mediaPlayer.setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    mediaPlayer.setDataSource(this, uri)
+                    mediaPlayer.isLooping = true
+                    mediaPlayer.setOnPreparedListener { it.start() }
+                    mediaPlayer.setOnErrorListener { failed, _, _ ->
+                        releasePlayer(failed)
+                        true
+                    }
+                    // Prepared off the main thread; it starts playing once ready.
+                    mediaPlayer.prepareAsync()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Alarm sound unavailable", e)
+                    releasePlayer(mediaPlayer)
+                }
             }
-        }.getOrNull()
+        }
         vibrator()?.let { v ->
             val pattern = longArrayOf(0, 800, 600)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -236,10 +353,17 @@ class SleepAlarmService : Service() {
         }
     }
 
+    private fun releasePlayer(target: MediaPlayer) {
+        target.release()
+        if (player === target) player = null
+    }
+
     private fun finish(reschedule: Boolean = true) {
         handler.removeCallbacksAndMessages(null)
-        player?.run { runCatching { stop() }; release() }
-        player = null
+        player?.let { current ->
+            runCatching { current.stop() }
+            releasePlayer(current)
+        }
         vibrator()?.cancel()
         if (reschedule) SleepAlarmScheduler.afterRing(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -248,8 +372,7 @@ class SleepAlarmService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        player?.release()
-        player = null
+        player?.let(::releasePlayer)
         vibrator()?.cancel()
         super.onDestroy()
     }
@@ -298,6 +421,7 @@ class SleepAlarmService : Service() {
     }
 
     companion object {
+        private const val TAG = "SleepAlarmService"
         private const val CHANNEL_ID = "sleep_alarm_channel"
         private const val NOTIFICATION_ID = 1402
         private const val ACTION_STOP = "stop"

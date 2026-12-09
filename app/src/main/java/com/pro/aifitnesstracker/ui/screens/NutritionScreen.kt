@@ -76,6 +76,7 @@ import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BrandPrimary
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import java.util.Locale
 
 /** Default daily targets until the app stores personal goals. */
@@ -113,6 +114,7 @@ fun NutritionScreen(
         try {
             dayPlan = api.getDay(clientId, selectedDay.apiDate)
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             Toast.makeText(
                 context,
                 e.message ?: context.getString(R.string.meal_load_failed),

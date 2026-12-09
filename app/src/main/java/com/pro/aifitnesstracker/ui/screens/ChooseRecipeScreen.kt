@@ -55,6 +55,8 @@ import com.pro.aifitnesstracker.data.meal.MealType
 import com.pro.aifitnesstracker.data.meal.RecipeSummary
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
+import com.pro.aifitnesstracker.util.runCatchingCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -101,7 +103,7 @@ fun ChooseRecipeScreen(
                 val recipesJob = async { api.listRecipes(clientId, mealType, date) }
                 // The user's own saved meals of this type, in case the list leaves them out.
                 val mineJob = async {
-                    runCatching { api.listMyRecipes(clientId).items }.getOrDefault(emptyList())
+                    runCatchingCancellable { api.listMyRecipes(clientId).items }.getOrDefault(emptyList())
                 }
                 val dayJob = async { api.getDay(clientId, date) }
                 val listed = recipesJob.await().items
@@ -112,6 +114,7 @@ fun ChooseRecipeScreen(
                 currentSlot = dayJob.await().slots[mealType]
             }
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             recipes = emptyList()
             currentSlot = null
             Toast.makeText(
@@ -148,6 +151,7 @@ fun ChooseRecipeScreen(
                 refreshKey++
                 onDone()
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Toast.makeText(
                     context,
                     e.message ?: context.getString(R.string.meal_update_failed),

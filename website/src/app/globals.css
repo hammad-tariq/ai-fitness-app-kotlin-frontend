@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+/* Brand colours come from the app (ui/theme/Color.kt): electric blue, action blue and the
+   lavender, mint and coral of its dashboard cards. */
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e3ff;
+  --color-brand-200: #c6cbff;
+  --color-brand-300: #a3a9ff;
+  --color-brand-400: #7b82ff;
+  --color-brand-500: #4c5dff;
+  --color-brand-600: #3a45f0;
+  --color-brand-700: #2f37cf;
+  --color-brand-800: #2a31a6;
+  --color-brand-900: #272f82;
+  --color-action: #0775f8;
+  --color-lavender: #b7a4ff;
+  --color-mint: #7fdcb8;
+  --color-coral: #f59494;
+  --color-sky: #48a7d6;
+  --color-lime: #c8ef7a;
+
+  --color-ink: #0e0e1a;
+  --color-muted: #5d5d72;
+  --color-line: #e7e7ef;
+  --color-surface: #fcfcff;
+  --color-night: #07071a;
+
+  --radius-4xl: 2rem;
+  --radius-5xl: 2.75rem;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-surface text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  ::selection {
+    @apply bg-brand-500 text-white;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+}
+
+@utility text-gradient {
+  @apply bg-linear-to-r from-[#8f9bff] via-[#c4b5ff] to-[#7ee6ff] bg-clip-text text-transparent;
+}
+
+@utility text-gradient-brand {
+  @apply bg-linear-to-r from-brand-600 via-[#7c5cff] to-action bg-clip-text text-transparent;
+}
+
+/* Hero backdrop: glowing brand colours on near-black, with a faint grid. */
+@utility hero-glow {
+  background:
+    radial-gradient(60% 50% at 20% 10%, rgb(76 93 255 / 0.55), transparent 70%),
+    radial-gradient(45% 45% at 85% 20%, rgb(150 110 255 / 0.45), transparent 70%),
+    radial-gradient(50% 40% at 60% 100%, rgb(34 211 238 / 0.28), transparent 70%),
+    var(--color-night);
+}
+
+@utility grid-fade {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(70% 60% at 50% 40%, black, transparent);
+}
+
+/* Horizontal screenshot rail: native scrolling with snap points, no JavaScript. */
+@utility snap-rail {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    scroll-snap-align: center;
+  }
+}
+
+/* Long-form text: articles and legal pages. */
+@utility prose-page {
+  @apply text-[1.0625rem] leading-8 text-[#2b2b3c];
+
+  & h2 {
+    @apply mt-12 mb-4 scroll-mt-24 text-2xl font-bold tracking-tight text-ink sm:text-[1.65rem];
+  }
+  & h3 {
+    @apply mt-8 mb-3 scroll-mt-24 text-xl font-bold text-ink;
+  }
+  & p {
+    @apply my-5;
+  }
+  & a {
+    @apply font-medium text-brand-600 underline decoration-brand-200 underline-offset-4 hover:decoration-brand-500;
+  }
+  & ul {
+    @apply my-5 list-disc space-y-2 pl-6 marker:text-brand-400;
+  }
+  & ol {
+    @apply my-5 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-brand-500;
+  }
+  & strong {
+    @apply font-semibold text-ink;
+  }
+  & blockquote {
+    @apply my-8 rounded-2xl border-l-4 border-brand-400 bg-brand-50 px-6 py-4 text-ink;
+  }
+  & blockquote p {
+    @apply my-2;
+  }
+  & .table-wrap {
+    @apply my-7 overflow-hidden rounded-2xl bg-white ring-1 ring-line;
+  }
+  & table {
+    @apply w-full border-collapse text-left text-[0.95rem] leading-7;
+  }
+  & th {
+    @apply border-b border-line bg-brand-50 px-4 py-3 font-semibold text-ink;
+  }
+  & td {
+    @apply border-b border-line px-4 py-3 align-top;
+  }
+  & tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  /* Phones: each row becomes a small card, with the column name above each value. */
+  @media (width < 40rem) {
+    & thead {
+      @apply sr-only;
+    }
+    & table,
+    & tbody,
+    & tr,
+    & td {
+      display: block;
+    }
+    & tr {
+      @apply border-b border-line px-4 py-3;
+    }
+    & tbody tr:last-child {
+      @apply border-b-0;
+    }
+    & td {
+      @apply border-0 p-0 py-1;
+    }
+    & td::before {
+      content: attr(data-label);
+      @apply block text-[0.75rem] font-semibold tracking-wide text-muted uppercase;
+    }
+  }
+  & hr {
+    @apply my-10 border-line;
+  }
+}

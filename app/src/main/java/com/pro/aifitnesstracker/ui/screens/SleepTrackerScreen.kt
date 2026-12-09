@@ -77,6 +77,7 @@ import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BackButtonBg
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -133,6 +134,7 @@ fun SleepTrackerScreen(
         try {
             monthLogs = api.listLogs(clientId)
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             Toast.makeText(
                 context,
                 e.message ?: context.getString(R.string.sleep_load_failed),
@@ -163,7 +165,8 @@ fun SleepTrackerScreen(
             soundsLoading = true
             try {
                 sounds = api.listSounds()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 // fallback handled in dialog
             } finally {
                 soundsLoading = false
@@ -176,6 +179,7 @@ fun SleepTrackerScreen(
         try {
             overview = api.getOverview(clientId)
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             Toast.makeText(
                 context,
                 e.message ?: context.getString(R.string.sleep_load_failed),
@@ -405,6 +409,7 @@ fun SleepTrackerScreen(
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } catch (e: Exception) {
+                                e.rethrowIfCancellation()
                                 Toast.makeText(
                                     context,
                                     e.message ?: context.getString(R.string.sleep_load_failed),
@@ -429,6 +434,27 @@ fun SleepTrackerScreen(
                     soundsLoading = soundsLoading,
                     onDismiss = { dialog = SleepDialog.None },
                     onSave = { alarmMinutes, repeat, weekdays, soundId ->
+                        // Ring on this phone first, so the alarm works even when the server
+                        // can't be reached; the settings are then synced to the account.
+                        SleepAlarmScheduler.save(context, alarmMinutes, repeat, weekdays)
+                        dialog = SleepDialog.None
+                        if (SleepAlarmScheduler.canRingOnTime(context)) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.sleep_alarm_set, minutesToDisplay(alarmMinutes)),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            // Android 12+: the user must allow "Alarms & reminders" for an on-time ring.
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.sleep_alarm_allow_exact),
+                                Toast.LENGTH_LONG
+                            ).show()
+                            SleepAlarmScheduler.exactAlarmSettingsIntent(context)?.let {
+                                runCatching { context.startActivity(it) }
+                            }
+                        }
                         scope.launch {
                             saving = true
                             try {
@@ -440,31 +466,12 @@ fun SleepTrackerScreen(
                                     weekdays = weekdays,
                                     soundId = soundId
                                 )
-                                // Actually ring on this phone at that time.
-                                SleepAlarmScheduler.save(context, alarmMinutes, repeat, weekdays)
-                                dialog = SleepDialog.None
                                 refreshKey++
-                                if (SleepAlarmScheduler.canRingOnTime(context)) {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.sleep_alarm_set, minutesToDisplay(alarmMinutes)),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                } else {
-                                    // Android 12+: the user must allow "Alarms & reminders" for an on-time ring.
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.sleep_alarm_allow_exact),
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                    SleepAlarmScheduler.exactAlarmSettingsIntent(context)?.let {
-                                        runCatching { context.startActivity(it) }
-                                    }
-                                }
                             } catch (e: Exception) {
+                                e.rethrowIfCancellation()
                                 Toast.makeText(
                                     context,
-                                    e.message ?: context.getString(R.string.sleep_load_failed),
+                                    context.getString(R.string.sleep_alarm_not_synced),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } finally {
@@ -500,6 +507,7 @@ fun SleepTrackerScreen(
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } catch (e: Exception) {
+                                e.rethrowIfCancellation()
                                 Toast.makeText(
                                     context,
                                     e.message ?: context.getString(R.string.sleep_load_failed),

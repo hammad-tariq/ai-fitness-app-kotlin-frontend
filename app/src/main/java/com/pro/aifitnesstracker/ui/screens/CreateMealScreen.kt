@@ -64,15 +64,19 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.pro.aifitnesstracker.R
 import com.pro.aifitnesstracker.data.ClientIdStore
+import com.pro.aifitnesstracker.data.foodscan.FoodPhotos
 import com.pro.aifitnesstracker.data.foodscan.FoodScanApi
 import com.pro.aifitnesstracker.data.meal.MealPlanApi
 import com.pro.aifitnesstracker.data.meal.MealType
 import com.pro.aifitnesstracker.data.meal.NewRecipe
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.util.AppScope
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -132,18 +136,22 @@ fun CreateMealScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val file = copyUriToCache(context, uri) ?: run {
-            Toast.makeText(context, context.getString(R.string.photo_analyze_failed), Toast.LENGTH_SHORT).show()
-            return@rememberLauncherForActivityResult
-        }
-        photoUri = uri
         // A new photo replaces the previous scan: stop it so a late answer can't overwrite this one.
         analyzeJob?.cancel()
         // Use the food-scan analyzer to pre-fill nutrition from the photo.
         analyzeJob = scope.launch {
+            // Copy and shrink off the main thread (the photo may even have to be downloaded).
+            val file = FoodPhotos.copyToScanFolder(context, uri) ?: run {
+                Toast.makeText(context, context.getString(R.string.photo_analyze_failed), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            photoUri = uri
             analyzing = true
+            var upload: File? = null
             try {
-                val result = scanApi.analyze(file, clientId)
+                val shrunk = FoodPhotos.prepareUpload(context, file)
+                upload = shrunk
+                val result = scanApi.analyze(shrunk, clientId)
                 // Replace what the previous photo filled in; keep only what the user typed.
                 if (name.isBlank() || name == autoName) {
                     name = result.title
@@ -164,6 +172,13 @@ fun CreateMealScreen(
             } catch (_: Exception) {
                 Toast.makeText(context, context.getString(R.string.photo_analyze_failed), Toast.LENGTH_SHORT).show()
                 analyzing = false
+            } finally {
+                // The photo itself is shown from the original picker URI; the copies can go.
+                val made = upload
+                AppScope.io.launch {
+                    if (made != null) FoodPhotos.deleteUpload(made, file)
+                    file.delete()
+                }
             }
         }
     }
@@ -200,6 +215,7 @@ fun CreateMealScreen(
                 Toast.makeText(context, context.getString(R.string.meal_saved_choose), Toast.LENGTH_SHORT).show()
                 onSaved(dateText, mealType)
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Toast.makeText(
                     context,
                     e.message ?: context.getString(R.string.meal_update_failed),

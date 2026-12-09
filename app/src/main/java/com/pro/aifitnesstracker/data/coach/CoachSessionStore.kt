@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 
 /**
@@ -27,6 +28,12 @@ object CoachSessionStore {
     var home by mutableStateOf<CoachHome?>(null)
     var input by mutableStateOf("")
     var sending by mutableStateOf(false)
+
+    /** The message being sent, cancelled when the user starts or opens another chat. */
+    var sendJob: Job? = null
+
+    /** Bumped for every send and every cancel; a finished send only resets state if it is still the latest. */
+    var sendGeneration = 0
 
     private var loaded = false
     private var conversationIdState by mutableStateOf<Int?>(null)

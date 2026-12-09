@@ -2,10 +2,12 @@ package com.pro.aifitnesstracker.steps
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlin.math.roundToInt
 
 data class StepCounterUiState(
@@ -60,13 +62,13 @@ object StepCounterTracker {
     }
 
     fun updateSteps(steps: Int) {
-        _state.value = _state.value.copy(steps = steps.coerceAtLeast(0))
+        _state.update { it.copy(steps = steps.coerceAtLeast(0)) }
     }
 
     fun updateGoal(context: Context, goal: Int) {
         val prefs = StepPreferences(context.applicationContext)
         prefs.setGoal(goal)
-        _state.value = _state.value.copy(goal = prefs.getGoal())
+        _state.update { it.copy(goal = prefs.getGoal()) }
         if (_state.value.isTracking) {
             // Refresh notification with new goal context
             start(context.applicationContext)
@@ -74,32 +76,42 @@ object StepCounterTracker {
     }
 
     fun setSensorAvailable(available: Boolean) {
-        _state.value = _state.value.copy(sensorAvailable = available)
+        _state.update { it.copy(sensorAvailable = available) }
     }
 
     fun setTracking(tracking: Boolean) {
-        _state.value = _state.value.copy(isTracking = tracking)
+        _state.update { it.copy(isTracking = tracking) }
     }
 
+    /** Starts the counting service; call it while the app is on screen. */
     fun start(context: Context) {
         val app = context.applicationContext
         init(app)
-        StepPreferences(app).setTrackingEnabled(true)
-        setTracking(true)
+        // Without the permission the service could not go foreground and the app would crash.
+        if (!StepCounterService.hasActivityRecognitionPermission(app)) {
+            setTracking(false)
+            return
+        }
         val intent = Intent(app, StepCounterService::class.java).apply {
             action = StepCounterService.ACTION_START
         }
-        ContextCompat.startForegroundService(app, intent)
+        try {
+            ContextCompat.startForegroundService(app, intent)
+        } catch (e: IllegalStateException) {
+            // Android 12+ refuses foreground starts while the app is in the background.
+            Log.w("StepCounterTracker", "Step counting could not start now", e)
+            return
+        }
+        StepPreferences(app).setTrackingEnabled(true)
+        setTracking(true)
     }
 
     fun stop(context: Context) {
         val app = context.applicationContext
         StepPreferences(app).setTrackingEnabled(false)
         setTracking(false)
-        val intent = Intent(app, StepCounterService::class.java).apply {
-            action = StepCounterService.ACTION_STOP
-        }
-        app.startService(intent)
+        // stopService (unlike startService) is allowed from the background and never starts it.
+        app.stopService(Intent(app, StepCounterService::class.java))
     }
 
     fun ensureRunningIfEnabled(context: Context) {

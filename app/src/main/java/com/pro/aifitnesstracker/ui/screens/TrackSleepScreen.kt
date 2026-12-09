@@ -62,6 +62,7 @@ import com.pro.aifitnesstracker.ui.theme.ActionBlue
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BackButtonBg
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -153,7 +154,8 @@ fun TrackSleepScreen(
                 SleepTrackingStore.clear(context)
                 phase = TrackPhase.Ready
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
             // Offline: keep what the phone remembers.
         }
     }
@@ -264,6 +266,7 @@ fun TrackSleepScreen(
                                         ?: System.currentTimeMillis()
                                     phase = TrackPhase.Active
                                 } catch (e: Exception) {
+                                    e.rethrowIfCancellation()
                                     Toast.makeText(
                                         context,
                                         e.message ?: context.getString(R.string.sleep_load_failed),
@@ -287,6 +290,7 @@ fun TrackSleepScreen(
                                     wakeAndLog(sessionId)
                                     showRate = true
                                 } catch (e: Exception) {
+                                    e.rethrowIfCancellation()
                                     Toast.makeText(
                                         context,
                                         e.message ?: context.getString(R.string.sleep_load_failed),
@@ -354,6 +358,7 @@ fun TrackSleepScreen(
                             showRate = false
                             onFinished()
                         } catch (e: Exception) {
+                            e.rethrowIfCancellation()
                             Toast.makeText(
                                 context,
                                 e.message ?: context.getString(R.string.sleep_load_failed),

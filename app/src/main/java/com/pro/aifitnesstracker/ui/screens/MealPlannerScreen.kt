@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,12 +61,23 @@ import com.pro.aifitnesstracker.data.meal.MealPlanSlot
 import com.pro.aifitnesstracker.data.meal.MealType
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import java.util.Calendar
 
 internal enum class AddMealOption { ChooseRecipe, CreateOwn }
 
 /** Opens the planner straight on a sub-screen; leaving that sub-screen closes the planner. */
 internal data class MealPlannerEntry(val option: AddMealOption, val mealType: MealType)
+
+/** Saves a [MealPlannerEntry] as "ChooseRecipe|Lunch". */
+internal val MealPlannerEntrySaver = Saver<MealPlannerEntry?, String>(
+    save = { entry -> entry?.let { "${it.option.name}|${it.mealType.name}" } },
+    restore = { saved ->
+        val option = AddMealOption.entries.firstOrNull { it.name == saved.substringBefore('|') }
+        val type = MealType.entries.firstOrNull { it.name == saved.substringAfter('|') }
+        if (option != null && type != null) MealPlannerEntry(option, type) else null
+    }
+)
 
 @Composable
 fun MealPlannerScreen(
@@ -240,6 +252,7 @@ internal fun MealPlannerContent(
         try {
             dayPlan = api.getDay(clientId, days[selectedDayIndex].apiDate)
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             Toast.makeText(
                 context,
                 e.message ?: context.getString(R.string.meal_load_failed),

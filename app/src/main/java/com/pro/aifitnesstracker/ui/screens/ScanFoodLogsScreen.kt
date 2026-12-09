@@ -56,6 +56,7 @@ import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BackButtonBg
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import kotlinx.coroutines.launch
 
 private val ScanPurple = Color(0xFF635BFF)
@@ -92,6 +93,7 @@ fun ScanFoodLogsScreen(
                 items = api.listLogs(clientId = clientId).items
                 onLogsChanged()
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Toast.makeText(
                     context,
                     e.message ?: context.getString(R.string.scan_food_failed),
@@ -337,6 +339,7 @@ fun ScanFoodLogsScreen(
                                 Toast.LENGTH_SHORT
                             ).show()
                         } catch (e: Exception) {
+                            e.rethrowIfCancellation()
                             Toast.makeText(
                                 context,
                                 e.message ?: context.getString(R.string.scan_food_failed),

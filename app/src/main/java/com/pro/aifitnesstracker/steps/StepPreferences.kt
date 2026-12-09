@@ -5,6 +5,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** One day of step counting: [baseline] is the sensor's total-since-boot at 0 steps today. */
+data class DayProgress(val day: String, val steps: Int, val baseline: Float?)
+
 class StepPreferences(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -40,6 +43,27 @@ class StepPreferences(context: Context) {
 
     fun clearBaseline() {
         prefs.edit().remove(KEY_BASELINE).apply()
+    }
+
+    /** Today's saved count and sensor baseline (both reset first when the saved day is over). */
+    fun today(): DayProgress {
+        ensureToday()
+        return DayProgress(
+            day = prefs.getString(KEY_DATE, null) ?: todayKey(),
+            steps = prefs.getInt(KEY_STEPS, 0),
+            baseline = if (prefs.contains(KEY_BASELINE)) prefs.getFloat(KEY_BASELINE, 0f) else null
+        )
+    }
+
+    /** Saves the day, count and baseline in one write. */
+    fun saveProgress(progress: DayProgress) {
+        prefs.edit()
+            .putString(KEY_DATE, progress.day)
+            .putInt(KEY_STEPS, progress.steps.coerceAtLeast(0))
+            .apply {
+                if (progress.baseline == null) remove(KEY_BASELINE) else putFloat(KEY_BASELINE, progress.baseline)
+            }
+            .apply()
     }
 
     fun isTrackingEnabled(): Boolean = prefs.getBoolean(KEY_TRACKING, false)

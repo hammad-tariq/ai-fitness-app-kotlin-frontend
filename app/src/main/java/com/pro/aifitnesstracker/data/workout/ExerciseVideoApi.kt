@@ -1,12 +1,13 @@
 package com.pro.aifitnesstracker.data.workout
 
-import com.pro.aifitnesstracker.data.ApiConfig
+import com.pro.aifitnesstracker.data.network.Http
+import com.pro.aifitnesstracker.data.network.apiRequest
+import com.pro.aifitnesstracker.data.network.send
+import com.pro.aifitnesstracker.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -25,10 +26,12 @@ data class ExerciseVideo(
  * the app's "Push-ups" and "Plank" for "Planks", whatever category it was uploaded under.
  */
 object ExerciseVideoRepository {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build()
+    private val client by lazy {
+        Http.client.newBuilder()
+            .readTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(45, TimeUnit.SECONDS)
+            .build()
+    }
     private val mutex = Mutex()
     private var byName: Map<String, ExerciseVideo>? = null
 
@@ -44,7 +47,7 @@ object ExerciseVideoRepository {
 
     private suspend fun load(): Map<String, ExerciseVideo> = mutex.withLock {
         byName?.let { return it }
-        val loaded = runCatching { fetchAll() }.getOrNull() ?: return emptyMap()
+        val loaded = runCatchingCancellable { fetchAll() }.getOrNull() ?: return emptyMap()
         // Several entries can share a name (e.g. "Push Ups" under Chest without a video):
         // only entries with a video are kept, the first one wins.
         val map = loaded.groupBy { normalize(it.name) }.mapValues { it.value.first() }
@@ -53,25 +56,19 @@ object ExerciseVideoRepository {
     }
 
     private suspend fun fetchAll(): List<ExerciseVideo> = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url("${ApiConfig.BASE_URL}/api/exercises?limit=500")
-            .header("X-API-Key", ApiConfig.API_KEY)
-            .get()
-            .build()
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IOException("Exercises request failed (${response.code})")
-            val items = JSONObject(raw).optJSONArray("items") ?: return@use emptyList()
-            (0 until items.length()).mapNotNull { i ->
-                val item = items.optJSONObject(i) ?: return@mapNotNull null
-                val video = item.optNullableString("video_url") ?: return@mapNotNull null
-                ExerciseVideo(
-                    name = item.optString("name"),
-                    focus = item.optString("focus"),
-                    videoUrl = video,
-                    thumbnailUrl = item.optNullableString("thumbnail_url")
-                )
-            }
+        val request = apiRequest("/api/exercises?limit=500").get().build()
+        val response = client.send(request)
+        if (!response.isSuccessful) throw IOException("Exercises request failed (${response.code})")
+        val items = JSONObject(response.body).optJSONArray("items") ?: return@withContext emptyList()
+        (0 until items.length()).mapNotNull { i ->
+            val item = items.optJSONObject(i) ?: return@mapNotNull null
+            val video = item.optNullableString("video_url") ?: return@mapNotNull null
+            ExerciseVideo(
+                name = item.optString("name"),
+                focus = item.optString("focus"),
+                videoUrl = video,
+                thumbnailUrl = item.optNullableString("thumbnail_url")
+            )
         }
     }
 
