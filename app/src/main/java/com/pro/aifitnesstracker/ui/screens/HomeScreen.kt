@@ -1351,7 +1351,8 @@ internal fun WeightProgressMiniCard(
 internal fun ActivityMiniCard(
     layout: HomeLayout,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activity: WeekActivitySummary = rememberWeekActivity()
 ) {
     MiniStatCard(
         title = stringResource(R.string.activity),
@@ -1360,58 +1361,17 @@ internal fun ActivityMiniCard(
         layout = layout,
         modifier = modifier.clickable(onClick = onClick)
     ) {
-        Canvas(
+        val maxMinutes = (activity.minutesPerDay.maxOrNull() ?: 0).coerceAtLeast(1)
+        MiniBars(
+            fractions = activity.minutesPerDay.map { it / maxMinutes.toFloat() },
+            color = Color(0xFF5EC8E0),
+            strokeWidth = 5.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-        ) {
-            if (size.width <= 0f || size.height <= 0f) return@Canvas
-            val bars = floatArrayOf(0.4f, 0.7f, 0.5f, 0.9f, 0.6f, 0.8f, 0.45f)
-            val gap = size.width / bars.size
-            bars.forEachIndexed { i, v ->
-                val x = gap * i + gap / 2f
-                drawLine(
-                    color = Color(0xFF5EC8E0),
-                    start = Offset(x, size.height),
-                    end = Offset(x, size.height * (1f - v)),
-                    strokeWidth = 5.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
-        }
-        Text(
-            "5.8km",
-            fontFamily = SourceSansPro,
-            fontWeight = FontWeight.Bold,
-            fontSize = layout.miniValue,
-            lineHeight = layout.miniValue,
-            color = AssessmentTitleColor
         )
         Text(
-            "264kcal",
-            fontFamily = SourceSansPro,
-            fontSize = layout.miniCaption,
-            lineHeight = layout.miniCaption,
-            color = TextSecondary
-        )
-    }
-}
-
-@Composable
-internal fun SleepMiniCard(
-    layout: HomeLayout,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    MiniStatCard(
-        title = stringResource(R.string.sleep_tracker),
-        iconRes = R.drawable.sleep_tracker,
-        panelColor = Color(0xFFDDF6F0),
-        layout = layout,
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = "Sleep & Recovery",
+            text = formatMiniMinutes(activity.activeMinutes),
             fontFamily = SourceSansPro,
             fontWeight = FontWeight.Bold,
             fontSize = layout.miniValue,
@@ -1421,32 +1381,114 @@ internal fun SleepMiniCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            "7h 20m",
+            text = stringResource(R.string.activity_mini_week_kcal, activity.kcal),
             fontFamily = SourceSansPro,
             fontSize = layout.miniCaption,
             lineHeight = layout.miniCaption,
-            color = TextSecondary
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Canvas(
+    }
+}
+
+@Composable
+internal fun SleepMiniCard(
+    layout: HomeLayout,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    sleep: SleepCardSummary? = rememberSleepCard()
+) {
+    val lastMinutes = sleep?.lastDurationMinutes?.takeIf { sleep.hasRecords }
+    MiniStatCard(
+        title = stringResource(R.string.sleep_tracker),
+        iconRes = R.drawable.sleep_tracker,
+        panelColor = Color(0xFFDDF6F0),
+        layout = layout,
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Text(
+            text = when {
+                sleep == null -> stringResource(R.string.weight_unset)
+                lastMinutes == null -> stringResource(R.string.sleep_mini_empty)
+                else -> formatMiniMinutes(lastMinutes)
+            },
+            fontFamily = SourceSansPro,
+            fontWeight = FontWeight.Bold,
+            fontSize = layout.miniValue,
+            lineHeight = layout.miniValue,
+            color = AssessmentTitleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = when {
+                sleep == null -> ""
+                lastMinutes == null -> stringResource(R.string.sleep_mini_empty_hint)
+                sleep.lastWasLastNight -> stringResource(R.string.sleep_mini_last_night)
+                else -> formatMiniDate(sleep.lastSleepDate)
+            },
+            fontFamily = SourceSansPro,
+            fontSize = layout.miniCaption,
+            lineHeight = layout.miniCaption,
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        val hours = sleep?.hoursPerDay.orEmpty().ifEmpty { List(7) { 0.0 } }
+        val maxHours = (hours.maxOrNull() ?: 0.0).coerceAtLeast(8.0)
+        MiniBars(
+            fractions = hours.map { (it / maxHours).toFloat() },
+            color = BrandPrimary,
+            strokeWidth = 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-        ) {
-            if (size.width <= 0f || size.height <= 0f) return@Canvas
-            val bars = floatArrayOf(0.4f, 0.7f, 0.55f, 0.9f, 0.65f, 0.8f, 0.5f)
-            val gap = size.width / bars.size
-            bars.forEachIndexed { i, v ->
-                val x = gap * i + gap / 2f
-                drawLine(
-                    color = BrandPrimary,
-                    start = Offset(x, size.height),
-                    end = Offset(x, size.height * (1f - v)),
-                    strokeWidth = 4.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
+        )
+    }
+}
+
+/** One rounded bar per day; days with nothing get a faint stub so the week still reads as a week. */
+@Composable
+private fun MiniBars(
+    fractions: List<Float>,
+    color: Color,
+    strokeWidth: Dp,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        if (size.width <= 0f || size.height <= 0f || fractions.isEmpty()) return@Canvas
+        val gap = size.width / fractions.size
+        val stroke = strokeWidth.toPx()
+        // Leave room for the round caps so full and empty bars stay inside the panel.
+        val usable = (size.height - stroke).coerceAtLeast(0f)
+        fractions.forEachIndexed { i, raw ->
+            val v = raw.coerceIn(0f, 1f)
+            val x = gap * i + gap / 2f
+            val bottom = size.height - stroke / 2f
+            drawLine(
+                color = if (v > 0f) color else color.copy(alpha = 0.25f),
+                start = Offset(x, bottom),
+                end = Offset(x, bottom - usable * v),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round
+            )
         }
     }
+}
+
+@Composable
+private fun formatMiniMinutes(minutes: Int): String =
+    if (minutes >= 60) stringResource(R.string.activity_hours_minutes, minutes / 60, minutes % 60)
+    else stringResource(R.string.activity_minutes, minutes)
+
+/** "2026-12-08" -> "Dec 8". */
+private fun formatMiniDate(raw: String?): String {
+    if (raw.isNullOrBlank()) return ""
+    return runCatching {
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(raw.take(10))
+        java.text.SimpleDateFormat("MMM d", java.util.Locale.US).format(date!!)
+    }.getOrDefault(raw)
 }
 
 @Composable

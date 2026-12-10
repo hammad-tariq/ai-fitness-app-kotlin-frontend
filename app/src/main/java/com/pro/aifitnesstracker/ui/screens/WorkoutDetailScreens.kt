@@ -67,10 +67,6 @@ import com.pro.aifitnesstracker.ui.theme.TextSecondary
 /** Lavender behind exercise photos (decorative, like the warm-up cards). */
 internal val ExercisePhotoBg = Color(0xFFC4BCFF)
 
-/** Placeholder photo for every exercise until per-exercise images are added. */
-@DrawableRes
-internal val ExercisePhotoRes: Int = R.drawable.dumble_left
-
 // ---------------- Training / program detail ----------------
 
 @Composable
@@ -311,10 +307,13 @@ internal fun ColumnScope.InstructionScreen(exercise: Exercise, onClose: () -> Un
             .weight(1f)
             .verticalScroll(rememberScrollState())
     ) {
+        // Without a playable video the top area already shows the muscle map.
+        var mediaShowsMuscleMap by remember(exercise.id) { mutableStateOf(false) }
         ExerciseMedia(
             exercise = exercise,
             playing = true,
             volume = if (rememberOtherAudioPlaying()) 0f else 1f,
+            onShowingMuscleMap = { mediaShowsMuscleMap = it },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(230.dp)
@@ -328,30 +327,26 @@ internal fun ColumnScope.InstructionScreen(exercise: Exercise, onClose: () -> Un
                 color = AssessmentTitleColor,
                 modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
             )
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                // The exercise's own muscle picture; the drawn diagram for ones without an image.
-                val photo = WorkoutCatalog.photoFor(exercise)
-                if (photo != null) {
-                    Image(
-                        painter = painterResource(photo),
-                        contentDescription = exercise.name,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                    )
-                } else {
-                    MuscleDiagram(
-                        areas = exercise.focusAreas,
-                        highlight = WorkoutAccent,
-                        modifier = Modifier
-                            .width(170.dp)
-                            .height(125.dp)
-                            .background(Color.White)
-                            .padding(6.dp)
+            if (!mediaShowsMuscleMap) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // The exercise's own muscle picture; the drawn diagram for ones without an image.
+                    val hasPhoto = WorkoutCatalog.photoFor(exercise) != null
+                    ExerciseMuscleMap(
+                        exercise = exercise,
+                        modifier = if (hasPhoto) {
+                            Modifier
+                                .fillMaxWidth()
+                                .height(220.dp)
+                        } else {
+                            Modifier
+                                .width(170.dp)
+                                .height(125.dp)
+                                .background(Color.White)
+                                .padding(6.dp)
+                        }
                     )
                 }
             }

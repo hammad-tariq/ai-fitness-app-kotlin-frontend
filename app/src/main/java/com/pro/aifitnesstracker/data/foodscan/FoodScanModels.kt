@@ -1,5 +1,9 @@
 package com.pro.aifitnesstracker.data.foodscan
 
+import com.pro.aifitnesstracker.util.ServerTime
+import java.text.SimpleDateFormat
+import java.util.Locale
+
 data class FoodScanAnalyzeResult(
     val title: String,
     val tag: String?,
@@ -12,7 +16,10 @@ data class FoodScanAnalyzeResult(
     val confidence: Double?,
     val suggestedMealType: String,
     val disclaimer: String?
-)
+) {
+    /** False when no calories were found: such a result must not be logged as 0 kcal. */
+    val hasNutrition: Boolean get() = totalKcal > 0.0
+}
 
 data class FoodScanMacros(
     val proteinG: Double?,
@@ -44,9 +51,24 @@ data class FoodScanLogSummary(
     val timeDisplay: String,
     val totalKcal: Double,
     val thumbnailUrl: String?
-)
+) {
+    /** When it was logged, on the phone's clock (e.g. "9:36 PM"); the server's [timeDisplay] is UTC. */
+    val localTime: String
+        get() = ServerTime.parse(loggedAt)
+            ?.let { SimpleDateFormat("h:mm a", Locale.US).format(it) }
+            ?: timeDisplay
+}
 
 data class FoodScanLogList(
     val total: Int,
     val items: List<FoodScanLogSummary>
+)
+
+/** What the scans logged on one day add up to. Macros of a scan that couldn't be loaded count as 0. */
+data class ScanDayTotals(
+    val count: Int,
+    val kcal: Double,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double
 )

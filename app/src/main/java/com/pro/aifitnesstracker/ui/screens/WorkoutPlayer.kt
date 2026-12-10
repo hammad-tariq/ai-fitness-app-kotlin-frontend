@@ -341,7 +341,6 @@ internal fun ColumnScope.WorkoutPlayerScreen(
         ExerciseMedia(
             exercise = exercise,
             playing = state.phase == PlayerPhase.Work && !state.paused,
-            imageTopPadding = 30.dp,
             // Same Mute / volume as the beeps and voice in Workout setting.
             volume = if (settings.muted || otherAudioPlaying) 0f else settings.volume,
             modifier = Modifier.fillMaxSize()

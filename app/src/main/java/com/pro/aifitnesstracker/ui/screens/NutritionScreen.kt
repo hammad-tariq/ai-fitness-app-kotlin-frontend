@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pro.aifitnesstracker.R
 import com.pro.aifitnesstracker.data.ClientIdStore
+import com.pro.aifitnesstracker.data.foodscan.FoodScanApi
+import com.pro.aifitnesstracker.data.foodscan.ScanDayTotals
 import com.pro.aifitnesstracker.data.meal.DayNutrition
 import com.pro.aifitnesstracker.data.meal.MealPlanApi
 import com.pro.aifitnesstracker.data.meal.MealPlanDay
@@ -77,6 +79,9 @@ import com.pro.aifitnesstracker.ui.theme.BrandPrimary
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import com.pro.aifitnesstracker.util.rethrowIfCancellation
+import com.pro.aifitnesstracker.util.runCatchingCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import java.util.Locale
 
 /** Default daily targets until the app stores personal goals. */
@@ -99,11 +104,14 @@ fun NutritionScreen(
 ) {
     val context = LocalContext.current
     val api = remember { MealPlanApi() }
+    val scanApi = remember { FoodScanApi() }
     val clientId = remember { ClientIdStore.getOrCreate(context) }
     val days = rememberPlannerDays()
     val selectedDay = days[selectedDayIndex.coerceIn(days.indices)]
 
     var dayPlan by remember { mutableStateOf<MealPlanDay?>(null) }
+    // Food scanned and logged today; it counts toward the day on top of the day's meals.
+    var scanTotals by remember(selectedDay.apiDate) { mutableStateOf<ScanDayTotals?>(null) }
     var loading by remember { mutableStateOf(true) }
     var waterMl by remember(selectedDay.apiDate) {
         mutableIntStateOf(WaterIntakeStore.intakeMl(context, selectedDay.apiDate))
@@ -112,14 +120,24 @@ fun NutritionScreen(
     LaunchedEffect(selectedDay.apiDate) {
         loading = true
         try {
-            dayPlan = api.getDay(clientId, selectedDay.apiDate)
-        } catch (e: Exception) {
-            e.rethrowIfCancellation()
-            Toast.makeText(
-                context,
-                e.message ?: context.getString(R.string.meal_load_failed),
-                Toast.LENGTH_SHORT
-            ).show()
+            coroutineScope {
+                // Scans are logged as they're eaten, so only today can have any.
+                val scans = async {
+                    if (!selectedDay.isToday) return@async null
+                    runCatchingCancellable { scanApi.dayTotals(clientId, selectedDay.apiDate) }.getOrNull()
+                }
+                try {
+                    dayPlan = api.getDay(clientId, selectedDay.apiDate)
+                } catch (e: Exception) {
+                    e.rethrowIfCancellation()
+                    Toast.makeText(
+                        context,
+                        e.message ?: context.getString(R.string.meal_load_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                scanTotals = scans.await()
+            }
         } finally {
             loading = false
         }
@@ -173,6 +191,7 @@ fun NutritionScreen(
                 dateLabel = selectedDay.longLabel,
                 isToday = selectedDay.isToday,
                 nutrition = plan?.nutrition,
+                scans = scanTotals,
                 loading = loading && plan == null
             )
 
@@ -261,8 +280,14 @@ private fun DailyNutritionCard(
     dateLabel: String,
     isToday: Boolean,
     nutrition: DayNutrition?,
+    scans: ScanDayTotals?,
     loading: Boolean
 ) {
+    // The day's meals plus anything scanned and logged today.
+    val kcal = ((nutrition?.caloriesKcal ?: 0.0) + (scans?.kcal ?: 0.0)).toInt()
+    val proteinG = (nutrition?.proteinG ?: 0.0) + (scans?.proteinG ?: 0.0)
+    val carbsG = (nutrition?.carbsG ?: 0.0) + (scans?.carbsG ?: 0.0)
+    val fatG = (nutrition?.fatG ?: 0.0) + (scans?.fatG ?: 0.0)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -287,11 +312,11 @@ private fun DailyNutritionCard(
                 modifier = Modifier.weight(1f)
             )
             // What's left of the day's calorie goal, e.g. "1,450 kcal left to eat".
-            val eatenKcal = nutrition?.caloriesKcal?.toInt() ?: 0
-            val leftKcal = DailyCalorieGoal - eatenKcal
+            val leftKcal = DailyCalorieGoal - kcal
             Text(
                 text = when {
                     loading -> ""
+                    leftKcal > 0 && !isToday -> stringResource(R.string.kcal_left_to_plan, leftKcal)
                     leftKcal > 0 -> stringResource(R.string.kcal_left_to_eat, leftKcal)
                     leftKcal == 0 -> stringResource(R.string.kcal_goal_reached)
                     else -> stringResource(R.string.kcal_over_goal, -leftKcal)
@@ -306,8 +331,10 @@ private fun DailyNutritionCard(
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             CalorieRing(
-                eaten = nutrition?.caloriesKcal?.toInt() ?: 0,
+                kcal = kcal,
                 goal = DailyCalorieGoal,
+                // Later days only have planned meals; today also counts logged scans.
+                caption = stringResource(if (isToday) R.string.kcal_today else R.string.kcal_planned),
                 loading = loading
             )
             Spacer(Modifier.width(18.dp))
@@ -315,9 +342,9 @@ private fun DailyNutritionCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                MacroBar(stringResource(R.string.macro_protein), nutrition?.proteinG ?: 0.0, DailyProteinGoalG)
-                MacroBar(stringResource(R.string.macro_carbs), nutrition?.carbsG ?: 0.0, DailyCarbsGoalG)
-                MacroBar(stringResource(R.string.macro_fats), nutrition?.fatG ?: 0.0, DailyFatGoalG)
+                MacroBar(stringResource(R.string.macro_protein), proteinG, DailyProteinGoalG)
+                MacroBar(stringResource(R.string.macro_carbs), carbsG, DailyCarbsGoalG)
+                MacroBar(stringResource(R.string.macro_fats), fatG, DailyFatGoalG)
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -325,8 +352,8 @@ private fun DailyNutritionCard(
 }
 
 @Composable
-private fun CalorieRing(eaten: Int, goal: Int, loading: Boolean) {
-    val progress = (eaten.toFloat() / goal).coerceIn(0f, 1f)
+private fun CalorieRing(kcal: Int, goal: Int, caption: String, loading: Boolean) {
+    val progress = (kcal.toFloat() / goal).coerceIn(0f, 1f)
     Box(modifier = Modifier.size(136.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 12.dp.toPx()
@@ -359,7 +386,7 @@ private fun CalorieRing(eaten: Int, goal: Int, loading: Boolean) {
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = stringResource(R.string.kcal_progress, eaten, goal),
+                    text = stringResource(R.string.kcal_progress, kcal, goal),
                     fontFamily = SourceSansPro,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
@@ -367,7 +394,7 @@ private fun CalorieRing(eaten: Int, goal: Int, loading: Boolean) {
                     maxLines = 1
                 )
                 Text(
-                    text = stringResource(R.string.kcal_eaten),
+                    text = caption,
                     fontFamily = SourceSansPro,
                     fontSize = 13.sp,
                     color = Color.White

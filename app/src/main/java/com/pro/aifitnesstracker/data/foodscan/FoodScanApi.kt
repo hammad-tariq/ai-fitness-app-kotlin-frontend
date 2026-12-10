@@ -1,5 +1,6 @@
 package com.pro.aifitnesstracker.data.foodscan
 
+import com.pro.aifitnesstracker.data.meal.MealType
 import com.pro.aifitnesstracker.data.network.Http
 import com.pro.aifitnesstracker.data.network.apiRequest
 import com.pro.aifitnesstracker.data.network.encode
@@ -8,6 +9,7 @@ import com.pro.aifitnesstracker.data.network.optIntOrNull
 import com.pro.aifitnesstracker.data.network.optStringOrNull
 import com.pro.aifitnesstracker.data.network.send
 import com.pro.aifitnesstracker.data.network.sendForBody
+import com.pro.aifitnesstracker.util.ServerTime
 import com.pro.aifitnesstracker.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -39,8 +41,17 @@ class FoodScanApi(
                 .build()
             val request = apiRequest("/api/food-scans/analyze", clientId).post(body).build()
             val draft = parseAnalyzeResponse(JSONObject(client.sendForBody(request)))
-            // The lookup is a best effort: after a few seconds the result is shown as it is.
-            withTimeoutOrNull(EnrichTimeoutMs) { enrichNutritionIfMissing(draft) } ?: draft
+            completeNutrition(draft)
+        }
+
+    /**
+     * Looks up calories and macros when the server's analysis came back without them. Best
+     * effort: after [EnrichTimeoutMs] the result is returned as it is, and the screen offers
+     * to try again (check [FoodScanAnalyzeResult.hasNutrition]).
+     */
+    suspend fun completeNutrition(result: FoodScanAnalyzeResult): FoodScanAnalyzeResult =
+        withContext(Dispatchers.IO) {
+            withTimeoutOrNull(EnrichTimeoutMs) { enrichNutritionIfMissing(result) } ?: result
         }
 
     suspend fun listLogs(
@@ -56,6 +67,36 @@ class FoodScanApi(
         val request = apiRequest("/api/food-scans/logs?$query", clientId).get().build()
         parseLogList(JSONObject(client.sendForBody(request)))
     }
+
+    /**
+     * Calories and macros of the scans logged on [localDate] (yyyy-MM-dd on the phone's
+     * calendar). The list only has calories, so that day's scans are fetched for their macros.
+     */
+    suspend fun dayTotals(clientId: String, localDate: String): ScanDayTotals =
+        withContext(Dispatchers.IO) {
+            val logs = listLogs(clientId, limit = DayTotalsPageSize).items.filter { log ->
+                ServerTime.parse(log.loggedAt)?.let(ServerTime::localDate) == localDate
+            }
+            val macros = coroutineScope {
+                logs.map { log -> async { logMacros(clientId, log.id) } }.awaitAll()
+            }
+            ScanDayTotals(
+                count = logs.size,
+                kcal = logs.sumOf { it.totalKcal },
+                proteinG = macros.sumOf { it?.proteinG ?: 0.0 },
+                carbsG = macros.sumOf { it?.carbsG ?: 0.0 },
+                fatG = macros.sumOf { it?.fatG ?: 0.0 }
+            )
+        }
+
+    /** One logged scan's macros; null when it can't be loaded. */
+    private suspend fun logMacros(clientId: String, logId: Int): FoodScanMacros? = runCatchingCancellable {
+        val request = apiRequest(
+            "/api/food-scans/logs/$logId?client_id=${encode(clientId)}",
+            clientId
+        ).get().build()
+        parseMacros(JSONObject(client.sendForBody(request)).optJSONObject("macros"))
+    }.getOrNull()
 
     suspend fun deleteLogs(clientId: String, ids: Collection<Int>) {
         val payload = JSONObject().apply {
@@ -73,7 +114,8 @@ class FoodScanApi(
             put("client_id", clientId)
             put("title", result.title)
             if (!result.tag.isNullOrBlank()) put("tag", result.tag)
-            put("meal_type", result.suggestedMealType.ifBlank { "snack" })
+            // From the phone's clock: the server's suggestion is based on UTC.
+            put("meal_type", MealType.at(System.currentTimeMillis()).apiValue)
             put("servings", result.servings)
             put("total_grams", result.totalGrams)
             put("total_kcal", result.totalKcal)
@@ -364,18 +406,23 @@ class FoodScanApi(
             servings = json.optDouble("servings", 1.0),
             totalGrams = json.getDouble("total_grams"),
             totalKcal = json.getDouble("total_kcal"),
-            macros = FoodScanMacros(
-                proteinG = macrosJson.optDoubleOrNull("protein_g"),
-                carbsG = macrosJson.optDoubleOrNull("carbs_g"),
-                fatG = macrosJson.optDoubleOrNull("fat_g"),
-                fiberG = macrosJson.optDoubleOrNull("fiber_g"),
-                sugarG = macrosJson.optDoubleOrNull("sugar_g")
-            ),
+            macros = parseMacros(macrosJson),
             items = items,
             predictedLabel = json.optStringOrNull("predicted_label"),
             confidence = json.optDoubleOrNull("confidence"),
             suggestedMealType = json.optString("suggested_meal_type", "snack"),
             disclaimer = json.optStringOrNull("disclaimer")
+        )
+    }
+
+    private fun parseMacros(json: JSONObject?): FoodScanMacros {
+        val macros = json ?: JSONObject()
+        return FoodScanMacros(
+            proteinG = macros.optDoubleOrNull("protein_g"),
+            carbsG = macros.optDoubleOrNull("carbs_g"),
+            fatG = macros.optDoubleOrNull("fat_g"),
+            fiberG = macros.optDoubleOrNull("fiber_g"),
+            sugarG = macros.optDoubleOrNull("sugar_g")
         )
     }
 
@@ -405,8 +452,10 @@ class FoodScanApi(
     )
 
     private companion object {
-        /** Longest the food-database lookup may add to a scan. */
-        const val EnrichTimeoutMs = 12_000L
+        /** Longest the food-database lookup may add to a scan (each search can take ~6 s). */
+        const val EnrichTimeoutMs = 20_000L
+        /** Newest scans checked for one day's totals; far more than anyone logs in a day. */
+        const val DayTotalsPageSize = 50
         val Whitespace = Regex("\\s+")
         val NonAlphanumeric = Regex("[^a-z0-9]+")
         val JunkWords = listOf(

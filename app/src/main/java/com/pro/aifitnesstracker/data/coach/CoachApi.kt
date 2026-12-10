@@ -12,6 +12,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.TimeZone
 
 class CoachApi(
     private val client: OkHttpClient = Http.slowClient
@@ -34,20 +35,29 @@ class CoachApi(
         )
     }
 
-    /** Sends a message; pass [conversationId] = null to start a new conversation. */
+    /**
+     * Sends a message; pass [conversationId] = null to start a new conversation. With
+     * [profileSummary] the message carries a [CoachProfileNote] for the coach.
+     */
     suspend fun chat(
         clientId: String,
         message: String,
         conversationId: Int?,
-        suggestionId: String? = null
+        suggestionId: String? = null,
+        profileSummary: String? = null
     ): CoachChatResult = withContext(Dispatchers.IO) {
         val payload = JSONObject().apply {
             put("client_id", clientId)
-            put("message", message)
+            put("message", profileSummary?.let { CoachProfileNote.attach(message, it) } ?: message)
             conversationId?.let { put("conversation_id", it) }
             suggestionId?.let { put("suggestion_id", it) }
         }
-        val json = JSONObject(execute(post("/api/ai-coach/chat", clientId, payload)))
+        // The coach can then talk about "today", "tonight" and so on in the user's own time.
+        val request = apiRequest("/api/ai-coach/chat", clientId)
+            .header("X-Timezone", TimeZone.getDefault().id)
+            .post(payload.toString().toRequestBody(Http.JsonMediaType))
+            .build()
+        val json = JSONObject(execute(request))
         CoachChatResult(
             conversationId = json.getInt("conversation_id"),
             userMessage = parseMessage(json.getJSONObject("user_message")),
@@ -82,8 +92,8 @@ class CoachApi(
                 val c = items.optJSONObject(i) ?: return@mapNotNull null
                 CoachConversationSummary(
                     id = c.getInt("id"),
-                    title = c.optString("title", ""),
-                    preview = c.optStringOrNull("preview"),
+                    title = CoachProfileNote.strip(c.optString("title", "")),
+                    preview = c.optStringOrNull("preview")?.let(CoachProfileNote::strip),
                     updatedAt = c.optString("updated_at", "")
                 )
             }
@@ -96,8 +106,8 @@ class CoachApi(
             val list = json.optJSONArray("messages") ?: JSONArray()
             CoachConversation(
                 id = json.getInt("id"),
-                title = json.optString("title", ""),
-                shareText = json.optString("share_text", ""),
+                title = CoachProfileNote.strip(json.optString("title", "")),
+                shareText = CoachProfileNote.strip(json.optString("share_text", "")),
                 messages = (0 until list.length()).mapNotNull { i ->
                     list.optJSONObject(i)?.let(::parseMessage)
                 }
@@ -112,7 +122,7 @@ class CoachApi(
     private fun parseMessage(json: JSONObject): CoachMessage = CoachMessage(
         id = json.getInt("id"),
         isUser = json.optString("role") == "user",
-        content = json.optString("content", ""),
+        content = CoachProfileNote.strip(json.optString("content", "")),
         feedback = CoachFeedback.fromApi(json.optStringOrNull("feedback")),
         refused = json.optBoolean("refused", false)
     )

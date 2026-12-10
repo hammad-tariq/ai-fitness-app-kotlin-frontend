@@ -390,7 +390,7 @@ fun FoodScanLogCard(
                 text = stringResource(
                     R.string.food_scan_meta,
                     log.mealTypeLabel.ifBlank { log.mealType.replaceFirstChar { it.titlecase(Locale.US) } },
-                    log.timeDisplay.ifBlank { "—" }
+                    log.localTime.ifBlank { "—" }
                 ),
                 fontFamily = SourceSansPro,
                 fontSize = 12.sp,

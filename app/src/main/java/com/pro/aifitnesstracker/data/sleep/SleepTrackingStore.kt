@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.pro.aifitnesstracker.MainActivity
 import com.pro.aifitnesstracker.R
+import com.pro.aifitnesstracker.util.ServerTime
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -84,24 +85,8 @@ object SleepTrackingStore {
         manager.notify(NOTIFICATION_ID, notification)
     }
 
-    private val FractionalSeconds = Regex("\\.\\d+")
-    private val ServerTimePatterns =
-        listOf("yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss")
-
     /** Server times look like 2026-11-30T13:43:10.176690Z (microseconds, UTC). */
-    fun parseServerTime(raw: String?): Long? {
-        if (raw.isNullOrBlank()) return null
-        // Drop fractional seconds: SimpleDateFormat would read 176690 as milliseconds.
-        val trimmed = raw.replace(FractionalSeconds, "")
-        for (pattern in ServerTimePatterns) {
-            runCatching {
-                val sdf = SimpleDateFormat(pattern, Locale.US)
-                if (!pattern.endsWith("XXX")) sdf.timeZone = TimeZone.getTimeZone("UTC")
-                sdf.parse(trimmed)?.time
-            }.getOrNull()?.let { return it }
-        }
-        return null
-    }
+    fun parseServerTime(raw: String?): Long? = ServerTime.parse(raw)
 
     /** UTC ISO string the logs endpoint accepts. */
     fun toServerTime(millis: Long): String =

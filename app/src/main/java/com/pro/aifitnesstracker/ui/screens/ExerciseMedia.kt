@@ -5,13 +5,12 @@ import android.media.AudioManager
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.OptIn
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,13 +22,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -94,17 +93,18 @@ private val VideoBg = Color(0xFF111111)
 
 /**
  * The picture area above an exercise. With an uploaded demo video it is a real video
- * player filling the whole area (looping, running only while [playing]); without one it
- * shows the dumbbell image as before.
+ * player filling the whole area (looping, running only while [playing]); without one, or
+ * when the video can't be played, it shows the exercise's muscle map.
  */
 @Composable
 internal fun ExerciseMedia(
     exercise: Exercise?,
     playing: Boolean,
     modifier: Modifier = Modifier,
-    imageTopPadding: Dp = 0.dp,
     /** Sound level of the demo video, 0f (silent) to 1f. */
-    volume: Float = 1f
+    volume: Float = 1f,
+    /** Told whether the muscle map is showing, so a screen can skip showing it twice. */
+    onShowingMuscleMap: (Boolean) -> Unit = {}
 ) {
     // Remembered per exercise, but the last URL is kept while the next one is looked up so
     // the player is not torn down between sets or exercises.
@@ -120,7 +120,12 @@ internal fun ExerciseMedia(
     var failedUrl by remember { mutableStateOf<String?>(null) }
 
     val current = video
-    if (current != null && current.videoUrl != failedUrl) {
+    val showVideo = current != null && current.videoUrl != failedUrl
+    val currentOnShowingMap by rememberUpdatedState(onShowingMuscleMap)
+    val showingMap = lookedUp && !showVideo && exercise != null
+    LaunchedEffect(showingMap) { currentOnShowingMap(showingMap) }
+
+    if (showVideo && current != null) {
         ExerciseVideoPlayer(
             video = current,
             playing = playing,
@@ -130,18 +135,24 @@ internal fun ExerciseMedia(
         )
     } else {
         Box(modifier = modifier.background(ExercisePhotoBg)) {
-            Image(
-                painter = painterResource(ExercisePhotoRes),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxHeight()
-                    .padding(top = imageTopPadding)
-            )
+            if (exercise != null) {
+                // White card in the middle: the maps are drawn on white, and the player's
+                // white buttons on the right stay readable on the lavender around it.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 72.dp, vertical = 16.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ExerciseMuscleMap(exercise = exercise, modifier = Modifier.fillMaxSize())
+                }
+            }
             if (!lookedUp) {
                 CircularProgressIndicator(
-                    color = Color.White,
+                    color = ExercisePhotoBg,
                     strokeWidth = 2.dp,
                     modifier = Modifier
                         .align(Alignment.Center)
@@ -149,6 +160,29 @@ internal fun ExerciseMedia(
                 )
             }
         }
+    }
+}
+
+/**
+ * The exercise's muscle picture, or the drawn diagram when it has none. The picture files
+ * are several thousand pixels wide, so Coil decodes them at the size shown instead of in full.
+ */
+@Composable
+internal fun ExerciseMuscleMap(exercise: Exercise, modifier: Modifier = Modifier) {
+    val photo = WorkoutCatalog.photoFor(exercise)
+    if (photo != null) {
+        AsyncImage(
+            model = photo,
+            contentDescription = stringResource(R.string.muscle_map_description, exercise.name),
+            contentScale = ContentScale.Fit,
+            modifier = modifier
+        )
+    } else {
+        MuscleDiagram(
+            areas = exercise.focusAreas,
+            highlight = WorkoutAccent,
+            modifier = modifier
+        )
     }
 }
 

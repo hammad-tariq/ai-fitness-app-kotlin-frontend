@@ -191,6 +191,14 @@
     <string name="activity_workout_last_4_weeks">workout in last 4 weeks · %1$d kcal</string>
     <string name="activity_minutes">%1$d min</string>
     <string name="activity_hours_minutes">%1$dh %2$dm</string>
+    <string name="activity_mini_week_kcal">%1$d kcal this week</string>
+    <string name="sleep_mini_empty">No sleep yet</string>
+    <string name="sleep_mini_empty_hint">Tap to track</string>
+    <string name="sleep_mini_last_night">Last night</string>
+    <string name="muscle_map_description">Muscles worked in %1$s</string>
+    <string name="scan_nutrition_missing_title">Nutrition facts not found</string>
+    <string name="scan_nutrition_missing_body">We recognized the food but couldn\'t get its calories this time. Check your connection and tap Retry.</string>
+    <string name="scan_nutrition_still_missing">Still no nutrition facts for this food. Try again later or take a new photo.</string>
     <string name="activity_today_at">Today, %1$s</string>
     <string name="activity_yesterday_at">Yesterday, %1$s</string>
     <string name="sleep_tracker">Sleep Tracker</string>
@@ -382,7 +390,9 @@
     <string name="kcal_left_to_eat">%1$,d kcal left to eat</string>
     <string name="kcal_goal_reached">Daily calorie goal reached</string>
     <string name="kcal_over_goal">%1$,d kcal over your goal</string>
-    <string name="kcal_eaten">kcal eaten</string>
+    <string name="kcal_left_to_plan">%1$,d kcal left to plan</string>
+    <string name="kcal_today">kcal today</string>
+    <string name="kcal_planned">kcal planned</string>
     <string name="kcal_progress">%1$d/%2$d</string>
     <string name="macro_protein">Protein</string>
     <string name="macro_carbs">Carbs</string>

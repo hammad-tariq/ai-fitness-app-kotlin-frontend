@@ -177,11 +177,14 @@ fun AiCoachScreen(modifier: Modifier = Modifier) {
         input = ""
         sending = true
         messages.add(CoachMessage(PendingUserId, isUser = true, content = suggestion?.label ?: message, feedback = null, refused = false))
+        // Every message tells the coach who it's talking to (goal, limitations, plan), so older
+        // and long conversations get it too.
+        val profileSummary = coachProfileSummary(context)
         // Store scope, not the screen's: the reply still arrives if the user leaves the tab.
         val generation = ++CoachSessionStore.sendGeneration
         CoachSessionStore.sendJob = CoachSessionStore.scope.launch {
             try {
-                val result = api.chat(clientId, message, conversationId, suggestion?.id)
+                val result = api.chat(clientId, message, conversationId, suggestion?.id, profileSummary)
                 conversationId = result.conversationId
                 messages.removeAll { it.id == PendingUserId }
                 messages.add(result.userMessage)

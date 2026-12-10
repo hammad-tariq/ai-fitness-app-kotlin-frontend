@@ -60,7 +60,11 @@ fun ScanFoodResultScreen(
     onAddToLog: () -> Unit,
     modifier: Modifier = Modifier,
     primaryButtonText: String? = null,
-    primaryButtonColor: Color = ScanPurple
+    primaryButtonColor: Color = ScanPurple,
+    /** True while the nutrition lookup is being tried again. */
+    retrying: Boolean = false,
+    /** Shown instead of logging when no calories were found (see [FoodScanAnalyzeResult.hasNutrition]). */
+    onRetryNutrition: () -> Unit = {}
 ) {
     Box(
         modifier = modifier
@@ -121,6 +125,10 @@ fun ScanFoodResultScreen(
                     .padding(bottom = 88.dp)
             ) {
                 SummaryCard(result = result)
+                if (!result.hasNutrition) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    NutritionMissingNotice()
+                }
                 Spacer(modifier = Modifier.height(14.dp))
                 CaloriesPerItemSection(result = result)
                 Spacer(modifier = Modifier.height(14.dp))
@@ -128,10 +136,15 @@ fun ScanFoodResultScreen(
             }
         }
 
+        // A result without calories can't be logged (it would count as 0 kcal): try the lookup again.
         PrimaryButton(
-            text = primaryButtonText ?: stringResource(R.string.add_to_log),
-            onClick = onAddToLog,
-            enabled = !isSaving,
+            text = if (result.hasNutrition) {
+                primaryButtonText ?: stringResource(R.string.add_to_log)
+            } else {
+                stringResource(R.string.retry)
+            },
+            onClick = if (result.hasNutrition) onAddToLog else onRetryNutrition,
+            enabled = !isSaving && !retrying,
             backgroundColor = primaryButtonColor,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
@@ -141,7 +154,7 @@ fun ScanFoodResultScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         )
 
-        if (isSaving) {
+        if (isSaving || retrying) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -164,7 +177,8 @@ private fun SummaryCard(result: FoodScanAnalyzeResult) {
             .background(Color.White)
             .padding(16.dp)
     ) {
-        if (!result.tag.isNullOrBlank()) {
+        val tag = displayTag(result.tag)
+        if (tag != null) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -172,7 +186,7 @@ private fun SummaryCard(result: FoodScanAnalyzeResult) {
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = result.tag,
+                    text = tag,
                     fontFamily = SourceSansPro,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
@@ -200,10 +214,7 @@ private fun SummaryCard(result: FoodScanAnalyzeResult) {
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = stringResource(
-                    R.string.scan_kcal_value,
-                    result.totalKcal.roundToInt()
-                ),
+                text = kcalText(result.totalKcal, result.hasNutrition),
                 fontFamily = SourceSansPro,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -248,13 +259,13 @@ private fun CaloriesPerItemSection(result: FoodScanAnalyzeResult) {
             result.items.forEach { item ->
                 KeyValueRow(
                     label = item.name,
-                    value = stringResource(R.string.scan_kcal_value, item.kcal.roundToInt()),
+                    value = kcalText(item.kcal, item.kcal > 0.0),
                     bold = false
                 )
             }
             KeyValueRow(
                 label = stringResource(R.string.total_calories),
-                value = stringResource(R.string.scan_kcal_value, result.totalKcal.roundToInt()),
+                value = kcalText(result.totalKcal, result.hasNutrition),
                 bold = true
             )
         }
@@ -327,6 +338,45 @@ private fun KeyValueRow(
         )
     }
 }
+
+@Composable
+private fun NutritionMissingNotice() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFFFFF4E0))
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.scan_nutrition_missing_title),
+            fontFamily = SourceSansPro,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            color = AssessmentTitleColor
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.scan_nutrition_missing_body),
+            fontFamily = SourceSansPro,
+            fontSize = 13.sp,
+            color = TextSecondary
+        )
+    }
+}
+
+/** "303 kcal", or a dash when the value is unknown rather than really zero. */
+@Composable
+private fun kcalText(kcal: Double, known: Boolean): String =
+    if (known) stringResource(R.string.scan_kcal_value, kcal.roundToInt()) else "—"
+
+/** The server sends its labels joined by ";" (e.g. "Approximate; Light"); show them as "Approximate · Light". */
+private fun displayTag(raw: String?): String? =
+    raw?.split(';')
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.joinToString(" · ")
+        ?.takeIf { it.isNotEmpty() }
 
 private fun formatNumber(value: Double): String {
     return if (value % 1.0 == 0.0) {
