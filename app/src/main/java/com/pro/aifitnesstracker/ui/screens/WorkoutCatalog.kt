@@ -57,11 +57,12 @@ data class WorkoutProgram(
     @DrawableRes val imageRes: Int,
     val background: Color,
     val accent: Color,
-    val exerciseIds: List<String>
+    val exerciseIds: List<String>,
+    val sets: Int = DefaultSets
 ) {
     val exercises: List<Exercise> get() = exerciseIds.mapNotNull { WorkoutCatalog.exercise(it) }
-    val minutes: Int get() = workoutMinutes(exercises)
-    val kcal: Int get() = workoutKcal(exercises)
+    val minutes: Int get() = workoutMinutes(exercises, sets)
+    val kcal: Int get() = workoutKcal(exercises, sets)
 }
 
 /** Library workouts use 3 sets; rests (default 15 s) are included in the minute estimate. */
@@ -196,7 +197,9 @@ object WorkoutCatalog {
             listOf(
                 "jumping_jacks", "high_knees", "mobility_drills", "hip_stretches",
                 "cat_cow", "downward_dog", "gentle_stretches", "breathing"
-            )
+            ),
+            // One round: a warm-up should take minutes (about 7), not most of a workout.
+            sets = 1
         ),
         WorkoutProgram(
             "warmup_flexibility", "Yoga & Flexibility", R.drawable.main_screen_work,

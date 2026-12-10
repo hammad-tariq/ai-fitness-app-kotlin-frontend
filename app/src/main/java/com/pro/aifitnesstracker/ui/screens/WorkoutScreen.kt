@@ -58,6 +58,9 @@ import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.BackButtonBg
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.pro.aifitnesstracker.data.workout.CustomWorkoutStore
 
 /** Module accent (ActionBlue rather than the mockup purple) and its light tint. */
 internal val WorkoutAccent = ActionBlue
@@ -73,8 +76,12 @@ fun WorkoutScreen(
     onOpenWarmups: () -> Unit,
     onOpenCreateYourOwn: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onOpenCustomWorkout: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    // Read again whenever the tab comes back (it leaves composition while a workout page is open).
+    val customWorkouts = remember { CustomWorkoutStore.load(context) }
     Column(
         modifier = modifier
             .background(WorkoutScreenBrush)
@@ -235,6 +242,14 @@ fun WorkoutScreen(
             color = AssessmentTitleColor,
             modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 10.dp)
         )
+        // Saved workouts first, so they can be started from the tab.
+        customWorkouts.forEach { workout ->
+            CustomWorkoutRow(
+                workout = workout,
+                onClick = { onOpenCustomWorkout(workout.id) },
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
+            )
+        }
         CustomWorkoutBanner(
             onCreate = onOpenCreateYourOwn,
             modifier = Modifier

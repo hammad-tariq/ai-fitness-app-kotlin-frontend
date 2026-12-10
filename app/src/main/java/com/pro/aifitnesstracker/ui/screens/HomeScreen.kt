@@ -90,6 +90,7 @@ import com.pro.aifitnesstracker.data.nutrition.WaterIntakeStore
 import com.pro.aifitnesstracker.data.nutrition.WaterReminder
 import com.pro.aifitnesstracker.steps.StepCounterTracker
 import com.pro.aifitnesstracker.steps.StepCounterUiState
+import com.pro.aifitnesstracker.ui.components.ChartRange
 import com.pro.aifitnesstracker.ui.theme.AIFitnessTrackerTheme
 import com.pro.aifitnesstracker.ui.theme.ActionBlue
 import com.pro.aifitnesstracker.ui.theme.AssessmentBg
@@ -504,6 +505,7 @@ fun HomeScreen(
                     onOpenWarmups = { workoutStack = listOf(WorkoutRoute.Warmups) },
                     onOpenCreateYourOwn = { workoutStack = listOf(WorkoutRoute.CreateYourOwn) },
                     onOpenSettings = { showSettings = true },
+                    onOpenCustomWorkout = { workoutStack = listOf(WorkoutRoute.CustomProgram(it)) },
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -1278,8 +1280,15 @@ internal fun WeightProgressMiniCard(
     modifier: Modifier = Modifier
 ) {
     val latest = weightState.logs.firstOrNull()?.weightKg ?: weightState.currentWeightKg
-    val oldest = weightState.logs.lastOrNull()?.weightKg
-    val delta = if (latest != null && oldest != null) latest - oldest else null
+    // Change over the last 30 days, the same as the Weight screen's Month view (logs are
+    // newest first). Logs only from before that mean no change this month.
+    val monthStart = System.currentTimeMillis() - ChartRange.Month.days * 86_400_000L
+    val monthLogs = weightState.logs.filter { it.loggedAtMillis >= monthStart }
+    val delta = when {
+        weightState.logs.isEmpty() -> null
+        monthLogs.isEmpty() -> 0f
+        else -> monthLogs.first().weightKg - monthLogs.last().weightKg
+    }
     MiniStatCard(
         title = stringResource(R.string.weight_progress),
         iconRes = R.drawable.footsteps_weight_progress,

@@ -40,7 +40,10 @@ object SleepTrackingStore {
     }
 
     fun start(context: Context, session: SleepSession) {
-        val started = parseServerTime(session.startedAt) ?: System.currentTimeMillis()
+        // The server's clock can be ahead of the phone's; a start in the phone's future
+        // would keep the timer at 00:00:00, so it never starts later than now.
+        val now = System.currentTimeMillis()
+        val started = minOf(parseServerTime(session.startedAt) ?: now, now)
         prefs(context).edit().putInt(KEY_ID, session.id).putLong(KEY_STARTED, started).apply()
         showNotification(context, started)
     }

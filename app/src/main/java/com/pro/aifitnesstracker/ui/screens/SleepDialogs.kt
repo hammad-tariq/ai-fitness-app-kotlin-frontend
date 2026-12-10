@@ -482,13 +482,15 @@ fun EnterManuallySleepDialog(
     onSave: (fellMinutes: Int, wakeMinutes: Int, dateMillis: Long) -> Unit
 ) {
     val now = remember { Calendar.getInstance() }
-    var fellMinutes by remember {
-        mutableIntStateOf(now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE))
+    // Starts at the latest night that has ended: 23:00 to 07:00, dated the day the user went
+    // to bed (yesterday, or the day before when it isn't 7 am yet).
+    var fellMinutes by remember { mutableIntStateOf(23 * 60) }
+    var wakeMinutes by remember { mutableIntStateOf(7 * 60) }
+    var dateMillis by remember {
+        val daysBack = if (now.get(Calendar.HOUR_OF_DAY) < 7) -2 else -1
+        val bedDay = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, daysBack) }
+        mutableStateOf(startOfDayMillis(bedDay.timeInMillis))
     }
-    var wakeMinutes by remember {
-        mutableIntStateOf(((fellMinutes + 480) % 1440))
-    }
-    var dateMillis by remember { mutableStateOf(startOfDayMillis(now.timeInMillis)) }
     var editing by remember { mutableStateOf<ManualField?>(null) }
 
     when (val field = editing) {

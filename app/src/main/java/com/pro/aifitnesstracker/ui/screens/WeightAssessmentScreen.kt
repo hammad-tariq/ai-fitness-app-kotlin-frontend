@@ -66,10 +66,12 @@ private val CursorColor = BrandPrimary
 fun WeightAssessmentScreen(
     onBack: () -> Unit,
     onContinue: (weightKg: Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Where the picker starts: a typical adult weight for the chosen gender. */
+    initialKg: Int = 70
 ) {
     var isKg     by rememberSaveable { mutableStateOf(true) }
-    var weightKg by rememberSaveable { mutableIntStateOf(128) }
+    var weightKg by rememberSaveable { mutableIntStateOf(initialKg.coerceIn(KG_MIN, KG_MAX)) }
 
     val displayValue = if (isKg) weightKg else (weightKg * 2.2046226218).roundToInt()
     val unitLabel    = if (isKg) "kg" else "lbs"

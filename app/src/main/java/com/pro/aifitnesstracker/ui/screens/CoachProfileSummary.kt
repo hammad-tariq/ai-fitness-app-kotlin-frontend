@@ -35,8 +35,8 @@ internal fun coachProfileSummary(context: Context): String? {
             SleepQuality.Excellent -> "more than 8 hours"
             SleepQuality.Great -> "7-8 hours"
             SleepQuality.Normal -> "6-7 hours"
-            SleepQuality.Bad -> "3-4 hours"
-            SleepQuality.Insomniac -> "under 2 hours"
+            SleepQuality.Bad -> "4-6 hours"
+            SleepQuality.Insomniac -> "under 4 hours"
         },
         "plan in the app: ${plan.name} (${plan.level.label}), week ${WorkoutPlanStore.weekNumber(profile)}"
     )

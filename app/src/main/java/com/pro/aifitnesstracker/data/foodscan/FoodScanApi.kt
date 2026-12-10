@@ -1,5 +1,6 @@
 package com.pro.aifitnesstracker.data.foodscan
 
+import com.pro.aifitnesstracker.data.NutritionCache
 import com.pro.aifitnesstracker.data.meal.MealType
 import com.pro.aifitnesstracker.data.network.Http
 import com.pro.aifitnesstracker.data.network.apiRequest
@@ -86,7 +87,7 @@ class FoodScanApi(
                 proteinG = macros.sumOf { it?.proteinG ?: 0.0 },
                 carbsG = macros.sumOf { it?.carbsG ?: 0.0 },
                 fatG = macros.sumOf { it?.fatG ?: 0.0 }
-            )
+            ).also { NutritionCache.putScans(clientId, localDate, it) }
         }
 
     /** One logged scan's macros; null when it can't be loaded. */
@@ -106,7 +107,11 @@ class FoodScanApi(
         val request = apiRequest("/api/food-scans/logs", clientId)
             .delete(payload.toString().toRequestBody(Http.JsonMediaType))
             .build()
-        client.sendForBody(request)
+        try {
+            client.sendForBody(request)
+        } finally {
+            NutritionCache.clear()
+        }
     }
 
     suspend fun addToLog(result: FoodScanAnalyzeResult, clientId: String) {
@@ -156,7 +161,11 @@ class FoodScanApi(
         val request = apiRequest("/api/food-scans/logs", clientId)
             .post(payload.toString().toRequestBody(Http.JsonMediaType))
             .build()
-        client.sendForBody(request)
+        try {
+            client.sendForBody(request)
+        } finally {
+            NutritionCache.clear()
+        }
     }
 
     /**

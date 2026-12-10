@@ -62,6 +62,7 @@ import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class PlayerPhase { Ready, Work, Rest, Done }
 
@@ -78,7 +79,12 @@ data class PlayerState(
     val phaseLength: Int,
     val paused: Boolean = false,
     /** Identifies this run in the workout log (Activity screen). */
-    val startedAtMillis: Long = System.currentTimeMillis()
+    val startedAtMillis: Long = System.currentTimeMillis(),
+    /** Time actually spent in work sets, and the calories for it. */
+    val workedSeconds: Int = 0,
+    val workedKcal: Float = 0f,
+    /** Sets left with Skip before half their time; a set finished later is removed again. */
+    val skippedSteps: Set<Int> = emptySet()
 ) {
     /** One step = one set of one exercise. */
     val stepCount: Int get() = exercises.size * sets
@@ -93,9 +99,11 @@ data class PlayerState(
         PlayerPhase.Done -> stepCount
     }
 
+    /** Finished with most sets really done: only then does it count as a completed workout. */
+    val countsAsDone: Boolean get() = phase == PlayerPhase.Done && skippedSteps.size * 2 <= stepCount
+
     /** Snapshot for the Activity screen's workout history. */
     fun toLog(): WorkoutLog {
-        val finished = (0 until doneSteps).mapNotNull { exercises.getOrNull(it / sets) }
         return WorkoutLog(
             startedAtMillis = startedAtMillis,
             title = title,
@@ -106,9 +114,9 @@ data class PlayerState(
             currentExercise = exercise?.name.orEmpty(),
             currentSet = set,
             currentExerciseNumber = (step / sets).coerceIn(exercises.indices) + 1,
-            activeSeconds = finished.sumOf { it.seconds },
-            kcal = finished.sumOf { it.kcalPerSet().toDouble() }.toInt(),
-            completed = phase == PlayerPhase.Done
+            activeSeconds = workedSeconds,
+            kcal = workedKcal.roundToInt(),
+            completed = countsAsDone
         )
     }
 
@@ -149,6 +157,9 @@ internal val PlayerStateSaver = Saver<PlayerState?, Bundle>(
                 putInt("phaseLength", s.phaseLength)
                 putBoolean("paused", s.paused)
                 putLong("startedAt", s.startedAtMillis)
+                putInt("worked", s.workedSeconds)
+                putFloat("workedKcal", s.workedKcal)
+                putIntArray("skipped", s.skippedSteps.toIntArray())
             }
         }
     },
@@ -173,7 +184,10 @@ internal val PlayerStateSaver = Saver<PlayerState?, Bundle>(
                 remaining = b.getInt("remaining"),
                 phaseLength = b.getInt("phaseLength"),
                 paused = b.getBoolean("paused"),
-                startedAtMillis = b.getLong("startedAt")
+                startedAtMillis = b.getLong("startedAt"),
+                workedSeconds = b.getInt("worked"),
+                workedKcal = b.getFloat("workedKcal"),
+                skippedSteps = b.getIntArray("skipped")?.toSet().orEmpty()
             )
         }
     }
@@ -201,6 +215,27 @@ private fun PlayerState.advance(settings: WorkoutSettings): PlayerState = when (
     PlayerPhase.Rest -> work(step + 1)
     PlayerPhase.Done -> this
 }
+
+/** One second of the current work set done. */
+private fun PlayerState.workedOneSecond(): PlayerState {
+    val ex = exercise ?: return this
+    return copy(
+        workedSeconds = workedSeconds + 1,
+        workedKcal = workedKcal + ex.kcalPerSet() / ex.seconds.coerceAtLeast(1)
+    )
+}
+
+/** The timer ran out: a work set that ran to the end is done, even if it was skipped before. */
+private fun PlayerState.timeUp(settings: WorkoutSettings): PlayerState =
+    (if (phase == PlayerPhase.Work) copy(skippedSteps = skippedSteps - step) else this).advance(settings)
+
+/** Skip during a set: leaving before half its time counts the set as skipped. */
+private fun PlayerState.skip(settings: WorkoutSettings): PlayerState =
+    if (phase == PlayerPhase.Work && (phaseLength - remaining) * 2 < phaseLength) {
+        copy(skippedSteps = skippedSteps + step).advance(settings)
+    } else {
+        advance(settings)
+    }
 
 private fun PlayerState.previous(): PlayerState = when (phase) {
     PlayerPhase.Rest -> work(step)
@@ -291,10 +326,11 @@ internal fun ColumnScope.WorkoutPlayerScreen(
                 delay((nextTick - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
                 nextTick += 1000
                 // On screen, so this is up to date (it is redrawn many times a second).
-                val s = latestState
-                if (s.paused || s.phase == PlayerPhase.Done) break
+                val current = latestState
+                if (current.paused || current.phase == PlayerPhase.Done) break
+                val s = if (current.phase == PlayerPhase.Work) current.workedOneSecond() else current
                 latestOnStateChange(
-                    if (s.remaining > 1) s.copy(remaining = s.remaining - 1) else s.advance(latestSettings)
+                    if (s.remaining > 1) s.copy(remaining = s.remaining - 1) else s.timeUp(latestSettings)
                 )
             }
         }
@@ -414,20 +450,39 @@ internal fun ColumnScope.WorkoutPlayerScreen(
                     color = WorkoutAccent
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                val exercises = state.exercises
                 Text(
-                    text = stringResource(R.string.workout_completed, state.title),
+                    text = stringResource(
+                        if (state.countsAsDone) R.string.workout_completed else R.string.workout_ended_early,
+                        state.title
+                    ),
                     fontFamily = SourceSansPro,
                     fontSize = 15.sp,
                     color = AssessmentTitleColor,
                     textAlign = TextAlign.Center
                 )
+                // What was actually done, not the planned length.
                 Text(
-                    text = "${workoutMinutes(exercises, state.sets)} min | ${workoutKcal(exercises, state.sets)}kcal | ${exercises.size} exercise",
+                    text = stringResource(
+                        R.string.workout_result_stats,
+                        (state.workedSeconds + 30) / 60,
+                        state.workedKcal.roundToInt(),
+                        state.stepCount - state.skippedSteps.size,
+                        state.stepCount
+                    ),
                     fontFamily = SourceSansPro,
                     fontSize = 13.sp,
                     color = TextSecondary
                 )
+                if (state.planSessionIndex != null && !state.countsAsDone) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.workout_not_counted),
+                        fontFamily = SourceSansPro,
+                        fontSize = 13.sp,
+                        color = TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
@@ -486,7 +541,7 @@ internal fun ColumnScope.WorkoutPlayerScreen(
                     text = stringResource(R.string.skip),
                     iconRes = R.drawable.ic_skip_next,
                     iconFirst = false,
-                    onClick = { onStateChange(state.advance(settings)) }
+                    onClick = { onStateChange(state.skip(settings)) }
                 )
             }
         }

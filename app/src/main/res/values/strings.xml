@@ -88,9 +88,9 @@
     <string name="sleep_normal">Normal</string>
     <string name="sleep_normal_hours">6-7 hours</string>
     <string name="sleep_bad">Bad</string>
-    <string name="sleep_bad_hours">3-4 hours</string>
+    <string name="sleep_bad_hours">4-6 hours</string>
     <string name="sleep_insomniac">Insomniac</string>
-    <string name="sleep_insomniac_hours">&lt;2 hours</string>
+    <string name="sleep_insomniac_hours">&lt;4 hours</string>
 
     <!-- Assessment 10: Training plan -->
     <string name="assessment_step_10">10 of 10</string>
@@ -153,7 +153,7 @@
     <string name="weight_value_kg_int">%1$dkg</string>
     <string name="weight_change_this_month">%1$s this month</string>
     <string name="current_weight_subtitle">Help us personalize your tracking experience by setting your baseline and goal.</string>
-    <string name="target_weight_subtitle">Enter your goal weight to personalize your daily activity targets</string>
+    <string name="target_weight_subtitle">Enter your goal weight. Your daily calorie target adjusts to it.</string>
     <string name="select_all">Select All</string>
     <string name="delete_logs">Delete Logs</string>
     <string name="delete_recent_logs_title">Delete Recent Logs</string>
@@ -207,6 +207,12 @@
     <string name="bed_time">Bed Time</string>
     <string name="alarm">Alarm</string>
     <string name="sleep_log">Sleep Log</string>
+    <string name="sleep_delete_entry">Delete sleep entry</string>
+    <string name="sleep_delete_confirm">Remove the night of %1$s from your sleep log? This can\'t be undone.</string>
+    <string name="sleep_delete_failed">Couldn\'t delete this entry. Please try again.</string>
+    <string name="sleep_save_failed">Couldn\'t save this sleep entry. Check the times and try again.</string>
+    <string name="sleep_error_future">Wake-up time can\'t be in the future. Pick an earlier date or time.</string>
+    <string name="sleep_error_offline">No connection. Check your internet and try again.</string>
     <string name="track_sleep">Track Sleep</string>
     <string name="enter_manually_track">Enter Manually Track</string>
     <string name="sleep_empty_subtitle">Track your sleep first by choosing an option below. You can do this manually or start tracking right now.</string>
@@ -392,6 +398,7 @@
     <string name="kcal_over_goal">%1$,d kcal over your goal</string>
     <string name="kcal_left_to_plan">%1$,d kcal left to plan</string>
     <string name="kcal_today">kcal today</string>
+    <string name="nutrition_targets_note">Targets from your profile, latest weight and goal.</string>
     <string name="kcal_planned">kcal planned</string>
     <string name="kcal_progress">%1$d/%2$d</string>
     <string name="macro_protein">Protein</string>
@@ -515,10 +522,13 @@
     <string name="ready_to_go">READY TO GO!</string>
     <string name="rest">REST</string>
     <string name="well_done">WELL DONE!</string>
+    <string name="workout_result_stats">%1$d min | %2$d kcal | %3$d of %4$d sets</string>
+    <string name="workout_not_counted">Most sets were skipped, so this session isn\'t ticked off your plan.</string>
     <string name="exercise_title">Exercise</string>
     <string name="next_exercise_set">Next: %1$s (Set %2$d of %3$d)</string>
     <string name="set_of">Set %1$d of %2$d</string>
     <string name="workout_completed">You completed %1$s</string>
+    <string name="workout_ended_early">You ended %1$s early</string>
     <string name="finish">Finish</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>

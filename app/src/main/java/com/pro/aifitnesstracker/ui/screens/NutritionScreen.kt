@@ -1,5 +1,6 @@
 package com.pro.aifitnesstracker.ui.screens
 
+import com.pro.aifitnesstracker.data.NutritionCache
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -84,12 +85,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import java.util.Locale
 
-/** Default daily targets until the app stores personal goals. */
-private const val DailyCalorieGoal = 2000
-private const val DailyProteinGoalG = 120
-private const val DailyCarbsGoalG = 250
-private const val DailyFatGoalG = 65
-
 /** Nutrition tab content. The daily-nutrition sheet is drawn by the host so it can cover the tab bar. */
 @Composable
 fun NutritionScreen(
@@ -108,16 +103,22 @@ fun NutritionScreen(
     val clientId = remember { ClientIdStore.getOrCreate(context) }
     val days = rememberPlannerDays()
     val selectedDay = days[selectedDayIndex.coerceIn(days.indices)]
+    // From the setup answers and weight; the tab is rebuilt when the user comes back to it.
+    val targets = remember { nutritionTargets(context) }
 
-    var dayPlan by remember { mutableStateOf<MealPlanDay?>(null) }
+    // The last result for the day shows at once; the request below refreshes it.
+    var dayPlan by remember { mutableStateOf(NutritionCache.day(clientId, selectedDay.apiDate)) }
     // Food scanned and logged today; it counts toward the day on top of the day's meals.
-    var scanTotals by remember(selectedDay.apiDate) { mutableStateOf<ScanDayTotals?>(null) }
+    var scanTotals by remember(selectedDay.apiDate) {
+        mutableStateOf(if (selectedDay.isToday) NutritionCache.scans(clientId, selectedDay.apiDate) else null)
+    }
     var loading by remember { mutableStateOf(true) }
     var waterMl by remember(selectedDay.apiDate) {
         mutableIntStateOf(WaterIntakeStore.intakeMl(context, selectedDay.apiDate))
     }
 
     LaunchedEffect(selectedDay.apiDate) {
+        NutritionCache.day(clientId, selectedDay.apiDate)?.let { dayPlan = it }
         loading = true
         try {
             coroutineScope {
@@ -125,6 +126,7 @@ fun NutritionScreen(
                 val scans = async {
                     if (!selectedDay.isToday) return@async null
                     runCatchingCancellable { scanApi.dayTotals(clientId, selectedDay.apiDate) }.getOrNull()
+                        ?: scanTotals
                 }
                 try {
                     dayPlan = api.getDay(clientId, selectedDay.apiDate)
@@ -192,6 +194,7 @@ fun NutritionScreen(
                 isToday = selectedDay.isToday,
                 nutrition = plan?.nutrition,
                 scans = scanTotals,
+                targets = targets,
                 loading = loading && plan == null
             )
 
@@ -281,6 +284,7 @@ private fun DailyNutritionCard(
     isToday: Boolean,
     nutrition: DayNutrition?,
     scans: ScanDayTotals?,
+    targets: NutritionTargets,
     loading: Boolean
 ) {
     // The day's meals plus anything scanned and logged today.
@@ -312,7 +316,7 @@ private fun DailyNutritionCard(
                 modifier = Modifier.weight(1f)
             )
             // What's left of the day's calorie goal, e.g. "1,450 kcal left to eat".
-            val leftKcal = DailyCalorieGoal - kcal
+            val leftKcal = targets.kcal - kcal
             Text(
                 text = when {
                     loading -> ""
@@ -332,7 +336,7 @@ private fun DailyNutritionCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             CalorieRing(
                 kcal = kcal,
-                goal = DailyCalorieGoal,
+                goal = targets.kcal,
                 // Later days only have planned meals; today also counts logged scans.
                 caption = stringResource(if (isToday) R.string.kcal_today else R.string.kcal_planned),
                 loading = loading
@@ -342,10 +346,19 @@ private fun DailyNutritionCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                MacroBar(stringResource(R.string.macro_protein), proteinG, DailyProteinGoalG)
-                MacroBar(stringResource(R.string.macro_carbs), carbsG, DailyCarbsGoalG)
-                MacroBar(stringResource(R.string.macro_fats), fatG, DailyFatGoalG)
+                MacroBar(stringResource(R.string.macro_protein), proteinG, targets.proteinG)
+                MacroBar(stringResource(R.string.macro_carbs), carbsG, targets.carbsG)
+                MacroBar(stringResource(R.string.macro_fats), fatG, targets.fatG)
             }
+        }
+        if (targets != NutritionTargets.Default) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.nutrition_targets_note),
+                fontFamily = SourceSansPro,
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.8f)
+            )
         }
         Spacer(Modifier.height(4.dp))
     }

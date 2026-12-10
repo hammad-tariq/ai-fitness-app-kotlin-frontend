@@ -26,6 +26,9 @@ class StepPreferences(context: Context) {
 
     fun getGoal(): Int = prefs.getInt(KEY_GOAL, DEFAULT_GOAL)
 
+    /** False until a goal is saved (by the user or from the setup answers). */
+    fun hasGoal(): Boolean = prefs.contains(KEY_GOAL)
+
     fun setGoal(goal: Int) {
         prefs.edit().putInt(KEY_GOAL, goal.coerceAtLeast(1_000)).apply()
     }

@@ -890,6 +890,9 @@ private fun CoachHistoryScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             containerColor = Color.White,
+            // The theme's onSurface is white, which would hide the text on a white dialog.
+            titleContentColor = AssessmentTitleColor,
+            textContentColor = AssessmentTitleColor,
             title = { Text(stringResource(R.string.coach_delete_chat), fontFamily = SourceSansPro, fontWeight = FontWeight.Bold) },
             text = { Text(stringResource(R.string.coach_delete_chat_confirm), fontFamily = SourceSansPro) },
             confirmButton = {

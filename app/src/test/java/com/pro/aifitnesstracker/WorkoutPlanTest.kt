@@ -3,6 +3,7 @@ package com.pro.aifitnesstracker
 import com.pro.aifitnesstracker.ui.screens.AssessmentProfile
 import com.pro.aifitnesstracker.ui.screens.DietPreference
 import com.pro.aifitnesstracker.ui.screens.FitnessGoal
+import com.pro.aifitnesstracker.ui.screens.FocusArea
 import com.pro.aifitnesstracker.ui.screens.Gender
 import com.pro.aifitnesstracker.ui.screens.PlanLevel
 import com.pro.aifitnesstracker.ui.screens.SleepQuality
@@ -71,6 +72,29 @@ class WorkoutPlanTest {
         val ids = plan.sessions.flatMap { s -> s.exercises.map { it.id } }.toSet()
         val risky = setOf("deadlifts", "burpees", "rows", "jumping_jacks", "high_knees", "lunges", "mountain_climbers")
         assertTrue("found ${ids intersect risky}", (ids intersect risky).isEmpty())
+    }
+
+    @Test
+    fun fillersStayOnTheSessionFocus() {
+        // Back pain and knee pain remove most core and cardio moves; the gaps are filled with
+        // moves for the same body area, never with stretches.
+        val limits = listOf(emptyList(), listOf("Back Pain"), listOf("Back Pain", "Knee Pain", "Asthma"))
+        for (goal in FitnessGoal.entries) for (lim in limits) for (experienced in listOf(false, true)) {
+            val plan = buildWorkoutPlan(profile(goal = goal, days = 6, limitations = lim, experienced = experienced))
+            plan.sessions.forEach { s ->
+                val ids = s.exercises.map { it.id }
+                assertTrue("${s.title} $lim: $ids", s.exercises.size >= 4)
+                if (s.title.startsWith("Core")) {
+                    assertTrue("${s.title} $lim: $ids", s.exercises.all { FocusArea.Abs in it.focusAreas })
+                }
+                if (s.title.startsWith("Pull")) {
+                    assertTrue("${s.title} $lim: $ids", s.exercises.none { FocusArea.Chest in it.focusAreas })
+                }
+                if (!s.title.startsWith("Mobility")) {
+                    assertTrue("${s.title} $lim: $ids", s.exercises.none { it.met < 3f })
+                }
+            }
+        }
     }
 
     @Test

@@ -243,10 +243,11 @@ fun WorkoutFlowHost(
                         title = program.title,
                         headerColor = program.background,
                         exercises = program.exercises,
+                        sets = program.sets,
                         onBack = ::pop,
                         onOpenSettings = { push(WorkoutRoute.Settings) },
                         onOpenExercise = { push(WorkoutRoute.Instruction(it.id)) },
-                        onStart = { startWorkout(program.title, program.exercises) }
+                        onStart = { startWorkout(program.title, program.exercises, program.sets) }
                     )
                 }
             }
@@ -323,7 +324,10 @@ fun WorkoutFlowHost(
                         settings = settings,
                         onStateChange = { next ->
                             val index = next.planSessionIndex
-                            if (index != null && next.phase == PlayerPhase.Done && state.phase != PlayerPhase.Done) {
+                            // Ticked off the plan only when most sets were really done.
+                            if (index != null && next.phase == PlayerPhase.Done && state.phase != PlayerPhase.Done &&
+                                next.countsAsDone
+                            ) {
                                 WorkoutPlanStore.markCompleted(context, index)
                             }
                             // Log progress once the user has really started, on every set change.
@@ -555,6 +559,42 @@ private fun SmallTextAction(text: String, color: Color, onClick: () -> Unit) {
     )
 }
 
+/** A saved custom workout: name, length, calories and exercise count. */
+@Composable
+internal fun CustomWorkoutRow(workout: CustomWorkout, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val exercises = workout.exerciseIds.mapNotNull { WorkoutCatalog.exercise(it) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(WorkoutAccentTint)
+            .clickable(onClick = onClick)
+            .padding(12.dp)
+    ) {
+        CustomWorkoutBadge(size = 56)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = workout.name,
+                fontFamily = SourceSansPro,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                color = AssessmentTitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${workoutMinutes(exercises)} min | ${workoutKcal(exercises)}kcal | ${exercises.size} exercise",
+                fontFamily = SourceSansPro,
+                fontSize = 11.sp,
+                color = AssessmentTitleColor
+            )
+        }
+        ChevronBox()
+    }
+}
+
 @Composable
 private fun CustomWorkoutBadge(size: Int) {
     Box(
@@ -630,37 +670,7 @@ private fun ColumnScope.CreateYourOwnScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(saved, key = { it.id }) { workout ->
-                val exercises = workout.exerciseIds.mapNotNull { WorkoutCatalog.exercise(it) }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(WorkoutAccentTint)
-                        .clickable { onOpenSaved(workout.id) }
-                        .padding(12.dp)
-                ) {
-                    CustomWorkoutBadge(size = 56)
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = workout.name,
-                            fontFamily = SourceSansPro,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            color = AssessmentTitleColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${workoutMinutes(exercises)} min | ${workoutKcal(exercises)}kcal | ${exercises.size} exercise",
-                            fontFamily = SourceSansPro,
-                            fontSize = 11.sp,
-                            color = AssessmentTitleColor
-                        )
-                    }
-                    ChevronBox()
-                }
+                CustomWorkoutRow(workout = workout, onClick = { onOpenSaved(workout.id) })
             }
         }
         WorkoutPrimaryButton(
