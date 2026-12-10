@@ -61,6 +61,7 @@ import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.pro.aifitnesstracker.data.workout.CustomWorkoutStore
+import androidx.compose.ui.res.pluralStringResource
 
 /** Module accent (ActionBlue rather than the mockup purple) and its light tint. */
 internal val WorkoutAccent = ActionBlue
@@ -120,7 +121,7 @@ fun WorkoutScreen(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.settings_title),
                     tint = Color.White,
                     modifier = Modifier.size(16.dp)
                 )
@@ -204,8 +205,10 @@ fun WorkoutScreen(
                             text = programStats(program),
                             fontFamily = SourceSansPro,
                             fontSize = 11.sp,
+                            lineHeight = 13.sp,
                             color = AssessmentTitleColor,
-                            maxLines = 1
+                            // The card is narrow: wrap rather than cut off "exercises".
+                            maxLines = 2
                         )
                     }
                 }
@@ -261,8 +264,18 @@ fun WorkoutScreen(
     }
 }
 
+@Composable
 internal fun programStats(program: WorkoutProgram): String =
-    "${program.minutes} min | ${program.kcal}kcal | ${program.exercises.size} exercise"
+    workoutMeta(program.minutes, program.kcal, program.exercises.size)
+
+/** "13 min | 69 kcal | 5 exercises", the same on every workout card. */
+@Composable
+internal fun workoutMeta(minutes: Int, kcal: Int, exerciseCount: Int): String = stringResource(
+    R.string.workout_meta,
+    minutes,
+    kcal,
+    pluralStringResource(R.plurals.exercise_count, exerciseCount, exerciseCount)
+)
 
 @Composable
 private fun SectionHeader(title: String, onViewAll: () -> Unit) {
@@ -366,11 +379,13 @@ internal fun WarmupCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = if (compact) 13.sp else 19.sp,
                 color = Color.White,
-                maxLines = 1,
+                // Two lines, so "Before Workout Warmup" isn't cut off.
+                maxLines = 2,
+                lineHeight = if (compact) 15.sp else 22.sp,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${program.minutes} min : ${program.kcal}kcal : ${program.exercises.size} exercise",
+                text = programStats(program),
                 fontFamily = SourceSansPro,
                 fontSize = if (compact) 10.sp else 14.sp,
                 color = Color.White.copy(alpha = 0.9f),

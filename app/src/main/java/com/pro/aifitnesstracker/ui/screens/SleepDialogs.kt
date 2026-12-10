@@ -450,7 +450,7 @@ fun AlarmSoundDialog(
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.applied),
+                                    text = stringResource(if (selected) R.string.applied else R.string.apply),
                                     fontFamily = SourceSansPro,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,

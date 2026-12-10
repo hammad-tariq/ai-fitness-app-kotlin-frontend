@@ -63,6 +63,9 @@ import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 enum class PlayerPhase { Ready, Work, Rest, Done }
 
@@ -367,7 +370,52 @@ internal fun ColumnScope.WorkoutPlayerScreen(
         action()
     }
 
-    WorkoutTopBar(title = stringResource(R.string.exercise_title), onBack = onBack)
+    // Leaving ends the workout (only the sets done so far stay in the history), so once it
+    // has started, Back pauses and asks first.
+    var confirmLeave by remember { mutableStateOf(false) }
+    var resumeAfterDialog by remember { mutableStateOf(false) }
+    val inProgress = state.phase == PlayerPhase.Work || state.phase == PlayerPhase.Rest
+    fun requestLeave() {
+        if (!inProgress) {
+            onBack()
+            return
+        }
+        resumeAfterDialog = !state.paused
+        if (!state.paused) onStateChange(state.copy(paused = true))
+        confirmLeave = true
+    }
+    BackHandler(enabled = inProgress) { requestLeave() }
+    if (confirmLeave) {
+        val keepGoing = {
+            confirmLeave = false
+            if (resumeAfterDialog) latestOnStateChange(latestState.copy(paused = false))
+        }
+        AlertDialog(
+            onDismissRequest = keepGoing,
+            containerColor = Color.White,
+            titleContentColor = AssessmentTitleColor,
+            textContentColor = AssessmentTitleColor,
+            title = {
+                Text(stringResource(R.string.leave_workout_title), fontFamily = SourceSansPro, fontWeight = FontWeight.Bold)
+            },
+            text = { Text(stringResource(R.string.leave_workout_body), fontFamily = SourceSansPro) },
+            confirmButton = {
+                TextButton(onClick = keepGoing) {
+                    Text(stringResource(R.string.keep_going), color = WorkoutAccent, fontFamily = SourceSansPro, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    onBack()
+                }) {
+                    Text(stringResource(R.string.leave_workout), color = Color(0xFFEB5757), fontFamily = SourceSansPro)
+                }
+            }
+        )
+    }
+
+    WorkoutTopBar(title = stringResource(R.string.exercise_title), onBack = ::requestLeave)
     Box(
         modifier = Modifier
             .fillMaxWidth()

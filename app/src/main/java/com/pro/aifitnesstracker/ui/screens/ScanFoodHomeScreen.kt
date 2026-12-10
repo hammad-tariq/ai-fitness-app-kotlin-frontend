@@ -83,6 +83,7 @@ fun ScanFoodHomeScreen(
     var showCamera by remember { mutableStateOf(false) }
     var showAllLogs by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableStateOf(0) }
+    var openLog by remember { mutableStateOf<FoodScanLogSummary?>(null) }
 
     fun refreshLogs() {
         scope.launch {
@@ -228,13 +229,17 @@ fun ScanFoodHomeScreen(
                 else -> {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         logs.take(4).forEach { log ->
-                            FoodScanLogCard(log = log)
+                            FoodScanLogCard(log = log, onOpen = { openLog = log })
                         }
                     }
                 }
             }
             Spacer(Modifier.height(20.dp))
         }
+    }
+
+    openLog?.let { log ->
+        FoodScanLogDetailDialog(log = log, onDismiss = { openLog = null })
     }
 }
 
@@ -344,7 +349,9 @@ fun FoodScanLogCard(
     modifier: Modifier = Modifier,
     selecting: Boolean = false,
     selected: Boolean = false,
-    onToggleSelect: (() -> Unit)? = null
+    onToggleSelect: (() -> Unit)? = null,
+    /** Opens the log's details; used when not selecting. */
+    onOpen: (() -> Unit)? = null
 ) {
     val shape = RoundedCornerShape(16.dp)
     Row(
@@ -354,8 +361,11 @@ fun FoodScanLogCard(
             .clip(shape)
             .background(Color.White)
             .then(
-                if (onToggleSelect != null) Modifier.clickable(onClick = onToggleSelect)
-                else Modifier
+                when {
+                    onToggleSelect != null -> Modifier.clickable(onClick = onToggleSelect)
+                    onOpen != null -> Modifier.clickable(onClick = onOpen)
+                    else -> Modifier
+                }
             )
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

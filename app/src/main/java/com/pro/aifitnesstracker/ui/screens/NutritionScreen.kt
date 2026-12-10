@@ -95,7 +95,8 @@ fun NutritionScreen(
     onEditDailyNutrition: (plan: MealPlanDay?) -> Unit,
     waterSettings: WaterSettings,
     onEditWater: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val api = remember { MealPlanApi() }
@@ -153,7 +154,7 @@ fun NutritionScreen(
             .verticalScroll(rememberScrollState())
     ) {
         Spacer(Modifier.height(8.dp))
-        NutritionHeader(modifier = Modifier.padding(horizontal = 20.dp))
+        NutritionHeader(onOpenSettings = onOpenSettings, modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(16.dp))
         MealDateStrip(
             days = days,
@@ -240,7 +241,7 @@ fun NutritionScreen(
 }
 
 @Composable
-private fun NutritionHeader(modifier: Modifier = Modifier) {
+private fun NutritionHeader(onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -265,12 +266,13 @@ private fun NutritionHeader(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(BrandPrimary),
+                .background(BrandPrimary)
+                .clickable(onClick = onOpenSettings),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_settings),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.settings_title),
                 tint = Color.White,
                 modifier = Modifier.size(16.dp)
             )

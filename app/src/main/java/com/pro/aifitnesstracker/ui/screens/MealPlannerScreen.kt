@@ -446,7 +446,7 @@ private fun NutritionSummaryCard(
             Text(
                 text = when {
                     nutrition == null -> ""
-                    nutrition.statusText.isNotBlank() -> nutrition.statusText
+                    // The server's own status_text reads "meals have Data.", so the app words it.
                     else -> stringResource(
                         R.string.meals_have_data,
                         nutrition.mealsWithData,

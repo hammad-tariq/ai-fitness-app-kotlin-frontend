@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -99,6 +98,7 @@ import com.pro.aifitnesstracker.ui.theme.BrandPrimary
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import kotlinx.coroutines.flow.drop
+import androidx.compose.ui.res.pluralStringResource
 
 private enum class WeightSetupStep {
     None,
@@ -174,7 +174,8 @@ internal data class HomeLayout(
 
 private data class HomeWorkout(
     @StringRes val titleRes: Int,
-    @StringRes val countRes: Int,
+    /** The program the card opens; its exercise count is shown on the card. */
+    val programId: String,
     @DrawableRes val imageRes: Int,
     val background: Color,
     val buttonColor: Color,
@@ -182,14 +183,14 @@ private data class HomeWorkout(
 )
 
 private val homeWorkouts = listOf(
-    HomeWorkout(R.string.full_body_workout, R.string.exercises_5, R.drawable.full_body_workout, Color(0xFFA29BF0), Color(0xFF5F59A1), 0.52f),
-    HomeWorkout(R.string.upper_body_workout, R.string.exercises_5, R.drawable.upper_body_workout, Color(0xFFF59494), Color(0xFFBA6767), 0.54f),
-    HomeWorkout(R.string.lower_body_workout, R.string.exercises_5, R.drawable.lower_body_workout, Color(0xFF82C9B5), Color(0xFF63B49D), 0.46f),
-    HomeWorkout(R.string.abs_core_workout, R.string.exercises_5, R.drawable.abs_work_out, Color(0xFF48A7D6), Color(0xFF1D79A7), 0.48f),
-    HomeWorkout(R.string.fat_loss_hiit, R.string.exercises_5, R.drawable.fat_loss, Color(0xFFF3B477), Color(0xFFE39345), 0.58f),
-    HomeWorkout(R.string.muscle_building, R.string.exercises_5, R.drawable.muscle_building, Color(0xFFB69AE8), Color(0xFF9271CE), 0.50f),
-    HomeWorkout(R.string.recovery_stretching, R.string.exercises_4, R.drawable.recovery_exe, Color(0xFF85C7E8), Color(0xFF68B5DB), 0.66f),
-    HomeWorkout(R.string.yoga_flexibility, R.string.exercises_3, R.drawable.yoga, Color(0xFFA4C6A0), Color(0xFF8AB585), 0.50f)
+    HomeWorkout(R.string.full_body_workout, "full_body", R.drawable.full_body_workout, Color(0xFFA29BF0), Color(0xFF5F59A1), 0.52f),
+    HomeWorkout(R.string.upper_body_workout, "upper_body", R.drawable.upper_body_workout, Color(0xFFF59494), Color(0xFFBA6767), 0.54f),
+    HomeWorkout(R.string.lower_body_workout, "lower_body", R.drawable.lower_body_workout, Color(0xFF82C9B5), Color(0xFF63B49D), 0.46f),
+    HomeWorkout(R.string.abs_core_workout, "abs_core", R.drawable.abs_work_out, Color(0xFF48A7D6), Color(0xFF1D79A7), 0.48f),
+    HomeWorkout(R.string.fat_loss_hiit, "fat_loss", R.drawable.fat_loss, Color(0xFFF3B477), Color(0xFFE39345), 0.58f),
+    HomeWorkout(R.string.muscle_building, "muscle_building", R.drawable.muscle_building, Color(0xFFB69AE8), Color(0xFF9271CE), 0.50f),
+    HomeWorkout(R.string.recovery_stretching, "recovery", R.drawable.recovery_exe, Color(0xFF85C7E8), Color(0xFF68B5DB), 0.66f),
+    HomeWorkout(R.string.yoga_flexibility, "yoga", R.drawable.yoga, Color(0xFFA4C6A0), Color(0xFF8AB585), 0.50f)
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -533,6 +534,7 @@ fun HomeScreen(
                         nutritionSheetPlan = plan
                         showNutritionSheet = true
                     },
+                    onOpenSettings = { showSettings = true },
                     waterSettings = waterSettings,
                     onEditWater = { showEditWater = true },
                     modifier = Modifier
@@ -742,7 +744,7 @@ private fun HomeDashboard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.settings_title),
                         tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
@@ -820,15 +822,16 @@ private fun HomeDashboard(
                     .height(sizes.workouts),
                 horizontalArrangement = Arrangement.spacedBy(workoutGap)
             ) {
-                itemsIndexed(homeWorkouts, key = { _, w -> w.titleRes }) { index, workout ->
+                items(homeWorkouts, key = { it.programId }) { workout ->
+                    val count = WorkoutCatalog.program(workout.programId)?.exerciseIds?.size ?: 0
                     WorkoutSeriesCard(
                         title = stringResource(workout.titleRes),
-                        subtitle = stringResource(workout.countRes),
+                        subtitle = pluralStringResource(R.plurals.workout_exercise_count, count, count),
                         background = workout.background,
                         buttonColor = workout.buttonColor,
                         imageRes = workout.imageRes,
                         imageFraction = workout.imageFraction,
-                        onStart = { WorkoutCatalog.programs.getOrNull(index)?.let { onOpenProgram(it.id) } },
+                        onStart = { onOpenProgram(workout.programId) },
                         modifier = Modifier
                             .fillParentMaxHeight()
                             .width(workoutCardWidth)
@@ -1109,7 +1112,8 @@ private fun StepStatsCluster(
     // minutes ring bottom-left and distance ring bottom-right, labels under each ring.
     val column = ringSize + 12.dp
     val step = ringSize * 1.15f
-    val rise = ringSize * 0.85f
+    // The side rings start below the middle ring's label, so "314 kcal" can't touch them.
+    val rise = ringSize + 14.dp
     Box(
         modifier = modifier.size(
             width = column + step * 2,

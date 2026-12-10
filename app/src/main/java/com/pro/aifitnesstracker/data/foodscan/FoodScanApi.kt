@@ -90,6 +90,20 @@ class FoodScanApi(
             ).also { NutritionCache.putScans(clientId, localDate, it) }
         }
 
+    /** One logged scan with its macros and foods. */
+    suspend fun getLog(clientId: String, logId: Int): FoodScanLogDetail = withContext(Dispatchers.IO) {
+        val request = apiRequest(
+            "/api/food-scans/logs/$logId?client_id=${encode(clientId)}",
+            clientId
+        ).get().build()
+        val json = JSONObject(client.sendForBody(request))
+        FoodScanLogDetail(
+            id = json.optInt("id", logId),
+            macros = parseMacros(json.optJSONObject("macros")),
+            items = parseItems(json.optJSONArray("items"))
+        )
+    }
+
     /** One logged scan's macros; null when it can't be loaded. */
     private suspend fun logMacros(clientId: String, logId: Int): FoodScanMacros? = runCatchingCancellable {
         val request = apiRequest(
@@ -391,24 +405,28 @@ class FoodScanApi(
         )
     }
 
-    private fun parseAnalyzeResponse(json: JSONObject): FoodScanAnalyzeResult {
-        val macrosJson = json.optJSONObject("macros") ?: JSONObject()
-        val itemsJson = json.optJSONArray("items") ?: JSONArray()
-        val items = (0 until itemsJson.length()).map { i ->
-            val item = itemsJson.getJSONObject(i)
+    private fun parseItems(itemsJson: JSONArray?): List<FoodScanItem> {
+        val array = itemsJson ?: return emptyList()
+        return (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
             FoodScanItem(
                 name = item.getString("name"),
                 foodId = item.optIntOrNull("food_id"),
                 label = item.optStringOrNull("label"),
                 confidence = item.optDoubleOrNull("confidence"),
-                grams = item.getDouble("grams"),
-                kcal = item.getDouble("kcal"),
+                grams = item.optDouble("grams", 0.0),
+                kcal = item.optDouble("kcal", 0.0),
                 proteinG = item.optDoubleOrNull("protein_g"),
                 carbsG = item.optDoubleOrNull("carbs_g"),
                 fatG = item.optDoubleOrNull("fat_g"),
                 fiberG = item.optDoubleOrNull("fiber_g")
             )
         }
+    }
+
+    private fun parseAnalyzeResponse(json: JSONObject): FoodScanAnalyzeResult {
+        val macrosJson = json.optJSONObject("macros") ?: JSONObject()
+        val items = parseItems(json.optJSONArray("items"))
         return FoodScanAnalyzeResult(
             title = json.getString("title"),
             tag = json.optStringOrNull("tag"),

@@ -63,6 +63,9 @@ import com.pro.aifitnesstracker.data.workout.WorkoutSettings
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 /** Lavender behind exercise photos (decorative, like the warm-up cards). */
 internal val ExercisePhotoBg = Color(0xFFC4BCFF)
@@ -152,7 +155,7 @@ internal fun ColumnScope.ProgramDetailScreen(
         }
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = stringResource(R.string.workout_exercise_count, exercises.size),
+            text = pluralStringResource(R.plurals.workout_exercise_count, exercises.size, exercises.size),
             fontFamily = SourceSansPro,
             fontSize = 12.sp,
             color = Color.White
@@ -504,7 +507,15 @@ private fun SettingCard(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 internal fun MuteRow(settings: WorkoutSettings, onChange: (WorkoutSettings) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // One control with its label, so a screen reader says "Mute, switch, off".
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.toggleable(
+            value = settings.muted,
+            role = Role.Switch,
+            onValueChange = { onChange(settings.copy(muted = it)) }
+        )
+    ) {
         Text(
             text = stringResource(R.string.mute),
             fontFamily = SourceSansPro,
@@ -515,7 +526,7 @@ internal fun MuteRow(settings: WorkoutSettings, onChange: (WorkoutSettings) -> U
         )
         Switch(
             checked = settings.muted,
-            onCheckedChange = { onChange(settings.copy(muted = it)) },
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = WorkoutAccent,

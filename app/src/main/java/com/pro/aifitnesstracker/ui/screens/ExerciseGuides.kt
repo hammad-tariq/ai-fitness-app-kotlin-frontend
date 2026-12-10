@@ -125,20 +125,20 @@ object ExerciseGuides {
         ),
         "chest_press" to guide(
             listOf(
-                "Lie on a bench holding dumbbells at chest level.",
-                "Plant your feet and keep your back flat on the bench.",
-                "Press the weights up until your arms are extended.",
-                "Lower slowly back to chest level."
+                "Sit at a chest press machine with the handles at chest height, or lie on a bench holding dumbbells at chest level.",
+                "Plant your feet and keep your back flat against the pad or bench.",
+                "Press the handles or weights away until your arms are extended, without locking your elbows.",
+                "Return slowly to chest level."
             ),
             listOf("Pectorals", "Triceps", "Anterior deltoids"),
             listOf(
-                "Bouncing the weights" to "Control the descent; don't use momentum.",
-                "Arching the back" to "Keep your glutes and shoulders on the bench.",
+                "Bouncing the weights" to "Control the return; don't use momentum.",
+                "Arching the back" to "Keep your back and shoulders against the pad or bench.",
                 "Flaring the elbows" to "Keep elbows at 45 to 75 degrees from your torso."
             ),
             listOf(
-                "Inhale as you lower the weights.",
-                "Exhale as you press up.",
+                "Inhale as you bring the weight back to your chest.",
+                "Exhale as you press.",
                 "Don't hold your breath at the top."
             )
         ),

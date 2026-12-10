@@ -292,6 +292,7 @@ fun RecentWeightLogsScreen(
 
         if (showDeleteConfirm) {
             DeleteWeightLogsDialog(
+                count = selectedIds.size,
                 onDismiss = { showDeleteConfirm = false },
                 onConfirm = {
                     onStateChange(state.withoutLogs(selectedIds))

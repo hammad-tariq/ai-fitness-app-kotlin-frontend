@@ -585,7 +585,7 @@ internal fun CustomWorkoutRow(workout: CustomWorkout, onClick: () -> Unit, modif
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${workoutMinutes(exercises)} min | ${workoutKcal(exercises)}kcal | ${exercises.size} exercise",
+                text = workoutMeta(workoutMinutes(exercises), workoutKcal(exercises), exercises.size),
                 fontFamily = SourceSansPro,
                 fontSize = 11.sp,
                 color = AssessmentTitleColor

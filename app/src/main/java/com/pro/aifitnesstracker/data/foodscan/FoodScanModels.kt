@@ -59,6 +59,13 @@ data class FoodScanLogSummary(
             ?: timeDisplay
 }
 
+/** A logged scan with its macros and foods (GET /api/food-scans/logs/{id}). */
+data class FoodScanLogDetail(
+    val id: Int,
+    val macros: FoodScanMacros,
+    val items: List<FoodScanItem>
+)
+
 data class FoodScanLogList(
     val total: Int,
     val items: List<FoodScanLogSummary>
