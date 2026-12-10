@@ -42,7 +42,8 @@ export const faqGroups: FaqGroup[] = [
         id: "gym",
         question: "Do I need a gym or equipment?",
         answer: [
-          "No. The workouts are designed to be done at home with your own body weight, so a little floor space is enough.",
+          "Not for most workouts. Push-ups, squats, lunges, planks, core work and stretches use only your body weight, so a little floor space is enough. Some strength workouts, such as Upper Body, use dumbbells, and Step-ups need a sturdy step or bench.",
+          "If you have trained before, your plan can also include barbell lifts such as the bench press and deadlift. Beginner plans swap these for dumbbell or body-weight exercises.",
         ],
       },
       {
