@@ -3,7 +3,7 @@ This Privacy Policy explains what information {{company}} ("we", "us", "our") ha
 ## The short version
 
 - **No account.** We never ask for your name, email address, phone number or a password.
-- **Most of your data stays on your phone.** Your assessment answers, plan, steps, weight, workouts and water intake are stored on your device, not on our servers.
+- **Most of your data stays on your phone.** Your assessment answers, plan, steps, weight, workouts and water intake are stored on your device, not on our servers. The one exception: when you message the AI Coach, a short summary of your profile goes with the message so the coach can tailor its answers.
 - **Some features use our servers.** The AI Coach, the food scanner, meal planning and recipes, and sleep tracking send the information they need to our servers. It is linked to a random app ID, not to your identity.
 - **No ads and no selling.** The App has no advertising and no advertising or analytics trackers, and we do not sell your personal information or share it for advertising.
 - **You are in control.** You can turn permissions off at any time and ask us to delete your data.
@@ -14,11 +14,11 @@ This Privacy Policy explains what information {{company}} ("we", "us", "our") ha
 
 ## Information that stays on your device
 
-The App stores the following in its private storage on your phone. We do not receive it.
+The App stores the following in its private storage on your phone. We do not receive it, except for the profile summary that goes with your AI Coach messages (see the next section).
 
 | Information | What it is used for |
 | --- | --- |
-| Assessment answers: your goal, gender, weight, age, training experience, physical limitations, diet preference, training days and sleep quality | Creating your training plan and personalizing the App |
+| Assessment answers: your goal, gender, weight, age, training experience, physical limitations, diet preference, training days and sleep quality | Creating your training plan, personalizing the App and the profile summary for the AI Coach |
 | Step count, with estimated distance, calories and active minutes | The step counter, daily goal and progress |
 | Weight entries and target weight | The weight tracker and progress |
 | Workout history, workouts you create and workout settings | The workout player and progress |
@@ -34,7 +34,7 @@ Some features only work with our servers. When you use them, the App sends this 
 | Feature | Information we receive | Why |
 | --- | --- | --- |
 | All server features | A random **app ID** created by the App when you first open it | To keep your coach conversations, food scans, meal plans and sleep history together and show them back to you. It is not based on your phone's hardware or advertising identifiers. |
-| AI Coach | The messages you type or dictate, the coach's replies, your conversation history, and any rating or feedback you give on a reply | To generate replies, show your history and improve the quality of answers |
+| AI Coach | The messages you type or dictate, the coach's replies, your conversation history, and any rating or feedback you give on a reply. With each message, a short profile summary: your goal, gender, age, latest weight, training experience, physical limitations, diet preference, training days, sleep, and your current plan and week. It is stored with the message. | To generate replies that suit your goal and stay safe for your limitations, show your history and improve the quality of answers |
 | Food scanner | The photos you take or choose to scan, and the result: the food, serving, calories and nutrients | To analyze your meal and keep your scan log, including a thumbnail of the photo |
 | Meal planner and recipes | The meals you plan, recipes you create (name, ingredients, servings, nutrition and any photo you add) and the foods you search for | To show your meal plan and your recipes |
 | Sleep tracker | When you go to bed and wake up, your tracked nights, your sleep ratings, and your bedtime, alarm time, repeat days and alarm sound | To show your sleep history and keep your sleep settings |

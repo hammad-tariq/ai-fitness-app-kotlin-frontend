@@ -37,8 +37,9 @@ export default function DeleteDataPage() {
                 <p className="text-sm font-semibold text-brand-600">Step 1</p>
                 <h2 className="mt-1 text-2xl font-bold tracking-tight">Delete the data on your phone</h2>
                 <p className="mt-3 text-[1.02rem] leading-7 text-muted">
-                  Your assessment answers, plan, steps, weight, workouts and water intake are stored only on your
-                  phone. Uninstalling the app deletes them.
+                  Your assessment answers, plan, steps, weight, workouts and water intake are stored on your phone.
+                  Uninstalling the app deletes them. The profile summary sent with AI Coach messages is stored with
+                  your conversations on our servers, so step 2 deletes it.
                 </p>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <div className="rounded-2xl bg-surface p-5 ring-1 ring-line">
