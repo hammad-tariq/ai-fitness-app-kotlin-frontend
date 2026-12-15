@@ -1,0 +1,14 @@
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# The API key lives here (copy Config/Secrets.example.plist)
+AIFitness/Secrets.plist
+
+# macOS
+.DS_Store
