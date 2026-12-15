@@ -59,7 +59,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val CursorColor = BrandPrimary
-private const val MIN_AGE = 10
+// Store age ratings and the targets the app works out are for teens and adults.
+private const val MIN_AGE = 13
 private const val MAX_AGE = 100
 private const val DEFAULT_AGE = 18
 private const val VISIBLE_RANGE = 4

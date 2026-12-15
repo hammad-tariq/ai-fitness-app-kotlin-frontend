@@ -115,6 +115,15 @@ class SleepApi(
         }
     }
 
+    /** Removes one sleep log (manual or tracked). */
+    suspend fun deleteLog(clientId: String, logId: Int): Unit = withContext(Dispatchers.IO) {
+        val request = apiRequest("/api/sleep/logs/$logId?client_id=${encode(clientId)}", clientId)
+            .delete()
+            .build()
+        client.sendForBody(request)
+        Unit
+    }
+
     suspend fun getActiveSession(clientId: String): SleepSession? = withContext(Dispatchers.IO) {
         val url = "/api/sleep/sessions/active?client_id=${encode(clientId)}"
         val request = apiRequest(url, clientId)

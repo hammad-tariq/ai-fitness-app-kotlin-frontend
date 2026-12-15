@@ -50,6 +50,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.res.pluralStringResource
 
 internal val MealPurple = ActionBlue
 internal val MealPurpleLight = Color(0xFFE3EFFE)
@@ -255,21 +256,14 @@ internal fun MealRecipeCard(
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(8.dp))
-            Row {
-                Text(
-                    text = formatKcal(caloriesKcal),
-                    fontFamily = SourceSansPro,
-                    fontSize = 14.sp,
-                    color = MealMutedText
-                )
-                Spacer(Modifier.width(28.dp))
-                Text(
-                    text = stringResource(R.string.ingredients_count, ingredientCount),
-                    fontFamily = SourceSansPro,
-                    fontSize = 14.sp,
-                    color = MealMutedText
-                )
-            }
+            // Calories and ingredient count on their own lines: the card is too narrow for one.
+            Text(
+                text = formatKcal(caloriesKcal) + "\n" +
+                    pluralStringResource(R.plurals.ingredients_count, ingredientCount, ingredientCount),
+                fontFamily = SourceSansPro,
+                fontSize = 14.sp,
+                color = MealMutedText
+            )
         }
         Spacer(Modifier.width(12.dp))
         trailing()

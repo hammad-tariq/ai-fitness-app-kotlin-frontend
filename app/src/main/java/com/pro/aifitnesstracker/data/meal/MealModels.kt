@@ -8,6 +8,22 @@ enum class MealType(val apiValue: String) {
 
     companion object {
         fun fromApi(value: String?): MealType? = entries.firstOrNull { it.apiValue == value }
+
+        /**
+         * The meal for a time on the phone's clock: breakfast 5-11, lunch 11-16, dinner
+         * 17-22, a snack otherwise. The server can't do this: it doesn't know the time zone.
+         */
+        fun at(millis: Long): MealType {
+            val hour = java.util.Calendar.getInstance()
+                .apply { timeInMillis = millis }
+                .get(java.util.Calendar.HOUR_OF_DAY)
+            return when (hour) {
+                in 5..10 -> Breakfast
+                in 11..15 -> Lunch
+                in 17..21 -> Dinner
+                else -> Snack
+            }
+        }
     }
 }
 

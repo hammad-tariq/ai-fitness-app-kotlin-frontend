@@ -62,7 +62,7 @@ export const site = {
   governingLaw: "Pakistan",
 
   /** Date the current legal texts take effect. Update it whenever they change. */
-  legalUpdated: "2026-12-08",
+  legalUpdated: "2026-12-10",
 
   /** Store listings. Leave empty until the app is live: the buttons then say "Coming soon". */
   appStoreUrl: "",

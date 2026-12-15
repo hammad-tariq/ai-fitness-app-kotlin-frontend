@@ -63,13 +63,12 @@ import com.pro.aifitnesstracker.data.workout.WorkoutSettings
 import com.pro.aifitnesstracker.ui.theme.AssessmentTitleColor
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 /** Lavender behind exercise photos (decorative, like the warm-up cards). */
 internal val ExercisePhotoBg = Color(0xFFC4BCFF)
-
-/** Placeholder photo for every exercise until per-exercise images are added. */
-@DrawableRes
-internal val ExercisePhotoRes: Int = R.drawable.dumble_left
 
 // ---------------- Training / program detail ----------------
 
@@ -156,7 +155,7 @@ internal fun ColumnScope.ProgramDetailScreen(
         }
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = stringResource(R.string.workout_exercise_count, exercises.size),
+            text = pluralStringResource(R.plurals.workout_exercise_count, exercises.size, exercises.size),
             fontFamily = SourceSansPro,
             fontSize = 12.sp,
             color = Color.White
@@ -311,10 +310,13 @@ internal fun ColumnScope.InstructionScreen(exercise: Exercise, onClose: () -> Un
             .weight(1f)
             .verticalScroll(rememberScrollState())
     ) {
+        // Without a playable video the top area already shows the muscle map.
+        var mediaShowsMuscleMap by remember(exercise.id) { mutableStateOf(false) }
         ExerciseMedia(
             exercise = exercise,
             playing = true,
             volume = if (rememberOtherAudioPlaying()) 0f else 1f,
+            onShowingMuscleMap = { mediaShowsMuscleMap = it },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(230.dp)
@@ -328,30 +330,26 @@ internal fun ColumnScope.InstructionScreen(exercise: Exercise, onClose: () -> Un
                 color = AssessmentTitleColor,
                 modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
             )
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                // The exercise's own muscle picture; the drawn diagram for ones without an image.
-                val photo = WorkoutCatalog.photoFor(exercise)
-                if (photo != null) {
-                    Image(
-                        painter = painterResource(photo),
-                        contentDescription = exercise.name,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                    )
-                } else {
-                    MuscleDiagram(
-                        areas = exercise.focusAreas,
-                        highlight = WorkoutAccent,
-                        modifier = Modifier
-                            .width(170.dp)
-                            .height(125.dp)
-                            .background(Color.White)
-                            .padding(6.dp)
+            if (!mediaShowsMuscleMap) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // The exercise's own muscle picture; the drawn diagram for ones without an image.
+                    val hasPhoto = WorkoutCatalog.photoFor(exercise) != null
+                    ExerciseMuscleMap(
+                        exercise = exercise,
+                        modifier = if (hasPhoto) {
+                            Modifier
+                                .fillMaxWidth()
+                                .height(220.dp)
+                        } else {
+                            Modifier
+                                .width(170.dp)
+                                .height(125.dp)
+                                .background(Color.White)
+                                .padding(6.dp)
+                        }
                     )
                 }
             }
@@ -509,7 +507,15 @@ private fun SettingCard(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 internal fun MuteRow(settings: WorkoutSettings, onChange: (WorkoutSettings) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // One control with its label, so a screen reader says "Mute, switch, off".
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.toggleable(
+            value = settings.muted,
+            role = Role.Switch,
+            onValueChange = { onChange(settings.copy(muted = it)) }
+        )
+    ) {
         Text(
             text = stringResource(R.string.mute),
             fontFamily = SourceSansPro,
@@ -520,7 +526,7 @@ internal fun MuteRow(settings: WorkoutSettings, onChange: (WorkoutSettings) -> U
         )
         Switch(
             checked = settings.muted,
-            onCheckedChange = { onChange(settings.copy(muted = it)) },
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = WorkoutAccent,

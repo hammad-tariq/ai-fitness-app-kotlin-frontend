@@ -58,6 +58,7 @@ import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import com.pro.aifitnesstracker.util.rethrowIfCancellation
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.pluralStringResource
 
 private val ScanPurple = Color(0xFF635BFF)
 private val DeleteRed = Color(0xFFE55B5B)
@@ -81,6 +82,7 @@ fun ScanFoodLogsScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
+    var openLog by remember { mutableStateOf<FoodScanLogSummary?>(null) }
 
     LaunchedEffect(logs) {
         items = logs
@@ -252,7 +254,8 @@ fun ScanFoodLogsScreen(
                                             selectedIds + log.id
                                         }
                                     }
-                                } else null
+                                } else null,
+                                onOpen = { openLog = log }
                             )
                         }
                         item { Spacer(Modifier.height(8.dp)) }
@@ -320,9 +323,27 @@ fun ScanFoodLogsScreen(
             }
         }
 
+        openLog?.let { log ->
+            FoodScanLogDetailDialog(
+                log = log,
+                onDismiss = { openLog = null },
+                onDelete = {
+                    // The same confirmation as deleting from the list.
+                    openLog = null
+                    selectedIds = setOf(log.id)
+                    showDeleteConfirm = true
+                }
+            )
+        }
+
         if (showDeleteConfirm) {
             DeleteFoodScanLogsDialog(
-                onDismiss = { showDeleteConfirm = false },
+                count = selectedIds.size,
+                onDismiss = {
+                    showDeleteConfirm = false
+                    // Opened from a log's details: nothing stays selected.
+                    if (!selecting) selectedIds = emptySet()
+                },
                 onConfirm = {
                     if (deleting) return@DeleteFoodScanLogsDialog
                     scope.launch {
@@ -368,6 +389,7 @@ fun ScanFoodLogsScreen(
 
 @Composable
 private fun DeleteFoodScanLogsDialog(
+    count: Int,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -401,7 +423,7 @@ private fun DeleteFoodScanLogsDialog(
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.delete_recent_logs_title),
+                text = pluralStringResource(R.plurals.delete_logs_title, count, count),
                 fontFamily = SourceSansPro,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -410,7 +432,7 @@ private fun DeleteFoodScanLogsDialog(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.delete_recent_logs_message),
+                text = pluralStringResource(R.plurals.delete_logs_message, count, count),
                 fontFamily = SourceSansPro,
                 fontSize = 13.sp,
                 color = TextSecondary,

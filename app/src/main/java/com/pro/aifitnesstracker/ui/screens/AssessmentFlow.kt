@@ -36,7 +36,11 @@ fun AssessmentFlow(
     when (step) {
         1 -> GoalAssessmentScreen(onBack = ::back, onContinue = { goal = it; step++ })
         2 -> GenderAssessmentScreen(onBack = ::back, onContinue = { gender = it; step++ })
-        3 -> WeightAssessmentScreen(onBack = ::back, onContinue = { weightKg = it; step++ })
+        3 -> WeightAssessmentScreen(
+            onBack = ::back,
+            onContinue = { weightKg = it; step++ },
+            initialKg = if (gender == Gender.Male) 75 else 62
+        )
         4 -> AgeAssessmentScreen(onBack = ::back, onContinue = { age = it; step++ })
         5 -> FitnessExperienceScreen(onBack = ::back, onContinue = { experienced = it; step++ })
         6 -> PhysicalLimitationsScreen(onBack = ::back, onContinue = { limitations = it; step++ })

@@ -1,5 +1,6 @@
 package com.pro.aifitnesstracker.data.meal
 
+import com.pro.aifitnesstracker.data.NutritionCache
 import com.pro.aifitnesstracker.data.network.Http
 import com.pro.aifitnesstracker.data.network.apiRequest
 import com.pro.aifitnesstracker.data.network.encode
@@ -21,6 +22,7 @@ class MealPlanApi(
         val url = "/api/meal-plans/day" +
             "?client_id=${encode(clientId)}&date=${encode(date)}"
         execute(baseRequest(url, clientId).get().build()) { parseDay(JSONObject(it)) }
+            .also { NutritionCache.putDay(clientId, date, it) }
     }
 
     suspend fun listRecipes(
@@ -51,7 +53,11 @@ class MealPlanApi(
         val request = baseRequest("/api/meal-plans/entries", clientId)
             .post(payload.toString().toRequestBody(Http.JsonMediaType))
             .build()
-        execute(request) { }
+        try {
+            execute(request) { }
+        } finally {
+            NutritionCache.clear()
+        }
     }
 
     /** Recipes the user created themselves ("Your Meals"). */
@@ -115,7 +121,11 @@ class MealPlanApi(
         val request = baseRequest("/api/meal-plans/entries/from-scan", clientId)
             .post(payload.toString().toRequestBody(Http.JsonMediaType))
             .build()
-        execute(request) { }
+        try {
+            execute(request) { }
+        } finally {
+            NutritionCache.clear()
+        }
     }
 
     suspend fun getRecipe(clientId: String, recipeId: Int): RecipeDetail = withContext(Dispatchers.IO) {
@@ -126,7 +136,11 @@ class MealPlanApi(
     suspend fun deleteEntry(clientId: String, entryId: Int): Unit = withContext(Dispatchers.IO) {
         val url = "/api/meal-plans/entries/$entryId" +
             "?client_id=${encode(clientId)}"
-        execute(baseRequest(url, clientId).delete().build()) { }
+        try {
+            execute(baseRequest(url, clientId).delete().build()) { }
+        } finally {
+            NutritionCache.clear()
+        }
     }
 
     private fun baseRequest(path: String, clientId: String): Request.Builder = apiRequest(path, clientId)

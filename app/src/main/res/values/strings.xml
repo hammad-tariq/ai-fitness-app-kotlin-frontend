@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">AI Fitness</string>
-    <string name="splash_title">Ai Fitness</string>
+    <string name="splash_title">AI Fitness</string>
     <string name="splash_subtitle">Meet Your Smart Fitness Companion 💪</string>
     <string name="get_started">Get Started</string>
     <string name="skip">Skip</string>
@@ -11,7 +11,7 @@
     <string name="intro_1_title">Your Goals. Your AI Plan.</string>
     <string name="intro_1_subtitle">Let AI create a fitness journey designed just for you.</string>
 
-    <string name="intro_2_title">100 plus workout.</string>
+    <string name="intro_2_title">Workouts for every goal.</string>
     <string name="intro_2_subtitle">Find exercises tailored to your fitness goals, all in one place.</string>
 
     <string name="intro_3_title">Health Metrics</string>
@@ -31,10 +31,10 @@
 
     <!-- Assessment 1: Fitness Goal -->
     <string name="assessment_1_title">What\'s your fitness\ngoal/target?</string>
-    <string name="goal_lose_weight">I wanna lose weight</string>
-    <string name="goal_ai_coach">I wanna try AI Coach</string>
-    <string name="goal_bulks">I wanna get bulks</string>
-    <string name="goal_endurance">I wanna gain endurance</string>
+    <string name="goal_lose_weight">I want to lose weight</string>
+    <string name="goal_ai_coach">I want to try the AI Coach</string>
+    <string name="goal_bulks">I want to build muscle</string>
+    <string name="goal_endurance">I want to build endurance</string>
     <string name="goal_just_trying">Just trying out the app! 👍</string>
 
     <!-- Assessment 2: Gender -->
@@ -64,13 +64,13 @@
     <string name="assessment_step_7">7 of 10</string>
     <string name="assessment_7_title">Do you have a specific diet\npreference?</string>
     <string name="diet_plant_based">Plant Based</string>
-    <string name="diet_plant_based_sub">Vegan</string>
+    <string name="diet_plant_based_sub">Vegan or vegetarian</string>
     <string name="diet_traditional">Traditional</string>
-    <string name="diet_traditional_sub">Fruit diet</string>
+    <string name="diet_traditional_sub">A bit of everything</string>
     <string name="diet_specialized">Specialized</string>
-    <string name="diet_specialized_sub">Paleo, keto, etc</string>
-    <string name="diet_carbo">Carbo Diet</string>
-    <string name="diet_carbo_sub">Bread, etc</string>
+    <string name="diet_specialized_sub">Paleo, keto and similar</string>
+    <string name="diet_carbo">High Carb</string>
+    <string name="diet_carbo_sub">Bread, rice, pasta</string>
 
     <!-- Assessment 8: Days per week -->
     <string name="assessment_step_8">8 of 10</string>
@@ -88,9 +88,9 @@
     <string name="sleep_normal">Normal</string>
     <string name="sleep_normal_hours">6-7 hours</string>
     <string name="sleep_bad">Bad</string>
-    <string name="sleep_bad_hours">3-4 hours</string>
+    <string name="sleep_bad_hours">4-6 hours</string>
     <string name="sleep_insomniac">Insomniac</string>
-    <string name="sleep_insomniac_hours">&lt;2 hours</string>
+    <string name="sleep_insomniac_hours">&lt;4 hours</string>
 
     <!-- Assessment 10: Training plan -->
     <string name="assessment_step_10">10 of 10</string>
@@ -153,11 +153,17 @@
     <string name="weight_value_kg_int">%1$dkg</string>
     <string name="weight_change_this_month">%1$s this month</string>
     <string name="current_weight_subtitle">Help us personalize your tracking experience by setting your baseline and goal.</string>
-    <string name="target_weight_subtitle">Enter your goal weight to personalize your daily activity targets</string>
+    <string name="target_weight_subtitle">Enter your goal weight. Your daily calorie target adjusts to it.</string>
     <string name="select_all">Select All</string>
     <string name="delete_logs">Delete Logs</string>
-    <string name="delete_recent_logs_title">Delete Recent Logs</string>
-    <string name="delete_recent_logs_message">Are you sure you want to delete recent logs</string>
+    <plurals name="delete_logs_title">
+        <item quantity="one">Delete this log?</item>
+        <item quantity="other">Delete %1$d logs?</item>
+    </plurals>
+    <plurals name="delete_logs_message">
+        <item quantity="one">It will be removed for good.</item>
+        <item quantity="other">They will be removed for good.</item>
+    </plurals>
     <string name="delete">Delete</string>
     <string name="today">Today</string>
     <string name="weight_unset">--</string>
@@ -191,6 +197,14 @@
     <string name="activity_workout_last_4_weeks">workout in last 4 weeks · %1$d kcal</string>
     <string name="activity_minutes">%1$d min</string>
     <string name="activity_hours_minutes">%1$dh %2$dm</string>
+    <string name="activity_mini_week_kcal">%1$d kcal this week</string>
+    <string name="sleep_mini_empty">No sleep yet</string>
+    <string name="sleep_mini_empty_hint">Tap to track</string>
+    <string name="sleep_mini_last_night">Last night</string>
+    <string name="muscle_map_description">Muscles worked in %1$s</string>
+    <string name="scan_nutrition_missing_title">Nutrition facts not found</string>
+    <string name="scan_nutrition_missing_body">We recognized the food but couldn\'t get its calories this time. Check your connection and tap Retry.</string>
+    <string name="scan_nutrition_still_missing">Still no nutrition facts for this food. Try again later or take a new photo.</string>
     <string name="activity_today_at">Today, %1$s</string>
     <string name="activity_yesterday_at">Yesterday, %1$s</string>
     <string name="sleep_tracker">Sleep Tracker</string>
@@ -199,8 +213,14 @@
     <string name="bed_time">Bed Time</string>
     <string name="alarm">Alarm</string>
     <string name="sleep_log">Sleep Log</string>
+    <string name="sleep_delete_entry">Delete sleep entry</string>
+    <string name="sleep_delete_confirm">Remove the night of %1$s from your sleep log? This can\'t be undone.</string>
+    <string name="sleep_delete_failed">Couldn\'t delete this entry. Please try again.</string>
+    <string name="sleep_save_failed">Couldn\'t save this sleep entry. Check the times and try again.</string>
+    <string name="sleep_error_future">Wake-up time can\'t be in the future. Pick an earlier date or time.</string>
+    <string name="sleep_error_offline">No connection. Check your internet and try again.</string>
     <string name="track_sleep">Track Sleep</string>
-    <string name="enter_manually_track">Enter Manually Track</string>
+    <string name="enter_manually_track">Enter Manually</string>
     <string name="sleep_empty_subtitle">Track your sleep first by choosing an option below. You can do this manually or start tracking right now.</string>
     <string name="avg_duration">Avg Duration</string>
     <string name="avg_score">Avg Score</string>
@@ -210,13 +230,14 @@
     <string name="set_alarm">Set Alarm</string>
     <string name="alarm_sound">Alarm Sound</string>
     <string name="applied">Applied</string>
+    <string name="apply">Apply</string>
     <string name="repeat">Repeat</string>
     <string name="sound">Sound</string>
     <string name="repeat_only_once">Only once</string>
     <string name="repeat_every_day">Every Day</string>
     <string name="repeat_every_week">Every Week</string>
     <string name="enter_manually">Enter Manually</string>
-    <string name="fell_sleep">Fell Sleep</string>
+    <string name="fell_sleep">Fell Asleep</string>
     <string name="wake_up">Wake Up</string>
     <string name="date">Date</string>
     <string name="sleep_saved">Saved</string>
@@ -241,9 +262,6 @@
     <string name="abs_core_workout">Abs &amp; Core Workout</string>
     <string name="full_body_workout">Full Body Workout</string>
     <string name="upper_body_workout">Upper Body Workout</string>
-    <string name="exercises_3">3 Exercises</string>
-    <string name="exercises_4">4 Exercises</string>
-    <string name="exercises_5">5 Exercises</string>
     <string name="start">Start</string>
     <string name="scan_your_food">Scan Your Food</string>
     <string name="scan_food_sub">Instant nutrition facts from a single photo.</string>
@@ -266,16 +284,20 @@
     <string name="fat">Fat</string>
     <string name="fiber">Fiber</string>
     <string name="scan_kcal_value">%1$,d kcal</string>
+    <string name="scan_log_foods">Foods</string>
+    <string name="scan_log_item_amount">%1$d g · %2$d kcal</string>
+    <string name="scan_log_cant_edit">Logged scans can\'t be changed. To correct one, delete it and scan the food again.</string>
+    <string name="scan_log_detail_failed">Couldn\'t load the details. Check your connection and try again.</string>
     <string name="scan_servings">%1$s serving (%2$sg)</string>
     <string name="grams_value">%1$sg</string>
-    <string name="meal_planer">Meal Planer</string>
+    <string name="meal_planer">Meal Planner</string>
     <string name="meal_planer_sub">Eat smart, train hard, reach your goals.</string>
     <string name="plan_now">Plan Now</string>
 
     <!-- Meal planner -->
     <string name="meal_planner">Meal Planner</string>
     <string name="your_meals">Your Meals</string>
-    <string name="meal_breakfast">Break Fast</string>
+    <string name="meal_breakfast">Breakfast</string>
     <string name="meal_lunch">Lunch</string>
     <string name="meal_snack">Snack</string>
     <string name="meal_dinner">Dinner</string>
@@ -290,10 +312,13 @@
     <string name="add_to_plan">Add to Plan</string>
     <string name="remove_from_plan">Remove from Plan</string>
     <string name="retry">Retry</string>
-    <string name="ingredients_count">%1$d ingredients</string>
+    <plurals name="ingredients_count">
+        <item quantity="one">%1$d&#160;ingredient</item>
+        <item quantity="other">%1$d&#160;ingredients</item>
+    </plurals>
     <string name="today_nutrition">Today Nutrition</string>
     <string name="day_nutrition">Day Nutrition</string>
-    <string name="meals_have_data">%1$d of %2$d meals have Data</string>
+    <string name="meals_have_data">%1$d of %2$d meals have nutrition data</string>
     <string name="meal_calories">calories</string>
     <string name="meal_protein">protein</string>
     <string name="meal_carbs">carbs</string>
@@ -310,7 +335,7 @@
     <string name="create_your_own_meal">Create Your Own Meal</string>
     <string name="create_your_own_meal_sub">Enter ingredients, steps and nutrition yourself</string>
     <string name="create_your_own_meal_short">Create your own meal</string>
-    <string name="cant_find_it">Can’t find It?</string>
+    <string name="cant_find_it">Can’t find it?</string>
     <string name="continue_text">Continue</string>
     <string name="add">Add</string>
     <string name="remove">Remove</string>
@@ -382,7 +407,10 @@
     <string name="kcal_left_to_eat">%1$,d kcal left to eat</string>
     <string name="kcal_goal_reached">Daily calorie goal reached</string>
     <string name="kcal_over_goal">%1$,d kcal over your goal</string>
-    <string name="kcal_eaten">kcal eaten</string>
+    <string name="kcal_left_to_plan">%1$,d kcal left to plan</string>
+    <string name="kcal_today">kcal today</string>
+    <string name="nutrition_targets_note">Targets from your profile, latest weight and goal.</string>
+    <string name="kcal_planned">kcal planned</string>
     <string name="kcal_progress">%1$d/%2$d</string>
     <string name="macro_protein">Protein</string>
     <string name="macro_carbs">Carbs</string>
@@ -458,7 +486,7 @@
 
     <string name="back_to_home">Back to home</string>
     <string name="exit_title">Wait! Don\'t lose your momentum.</string>
-    <string name="exit_subtitle">You\'re doing great! Quitting now means you\'ll break your impressive streak.</string>
+    <string name="exit_subtitle">You\'re doing great! Every session counts, so finish today\'s and keep your progress going.</string>
     <string name="tap_to_leave">Tap To Leave</string>
     <!-- Workout -->
     <string name="focus_area">Focus Area</string>
@@ -473,7 +501,20 @@
     <string name="filter_all">All</string>
     <string name="workout_minutes">%1$d min</string>
     <string name="workout_kcal">%1$d kcal</string>
-    <string name="workout_exercise_count">%1$d Exercise</string>
+    <plurals name="workout_exercise_count">
+        <item quantity="one">%1$d Exercise</item>
+        <item quantity="other">%1$d Exercises</item>
+    </plurals>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d&#160;exercise</item>
+        <item quantity="other">%1$d&#160;exercises</item>
+    </plurals>
+    <!-- Minutes, calories and the exercise count of a workout. -->
+    <string name="workout_meta">%1$d min | %2$d kcal | %3$s</string>
+    <string name="leave_workout_title">Leave this workout?</string>
+    <string name="leave_workout_body">The sets you\'ve done are saved in your activity, but the workout ends here.</string>
+    <string name="leave_workout">Leave</string>
+    <string name="keep_going">Keep going</string>
     <string name="exercises_label">Exercises</string>
     <string name="create_your_own">Create your own</string>
     <string name="create_your_own_hint">You can customize your own training plans as you need</string>
@@ -505,10 +546,13 @@
     <string name="ready_to_go">READY TO GO!</string>
     <string name="rest">REST</string>
     <string name="well_done">WELL DONE!</string>
+    <string name="workout_result_stats">%1$d min | %2$d kcal | %3$d of %4$d sets</string>
+    <string name="workout_not_counted">Most sets were skipped, so this session isn\'t ticked off your plan.</string>
     <string name="exercise_title">Exercise</string>
     <string name="next_exercise_set">Next: %1$s (Set %2$d of %3$d)</string>
     <string name="set_of">Set %1$d of %2$d</string>
     <string name="workout_completed">You completed %1$s</string>
+    <string name="workout_ended_early">You ended %1$s early</string>
     <string name="finish">Finish</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
@@ -523,7 +567,7 @@
     <string name="take_assessment">Take assessment</string>
     <string name="train_again">Train again</string>
     <!-- Settings -->
-    <string name="settings_title">Setting</string>
+    <string name="settings_title">Settings</string>
     <string name="settings_workout_section">Workout Setting</string>
     <string name="settings_app_section">App Setting</string>
     <string name="settings_daily_step">Daily Step</string>

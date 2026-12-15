@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -90,6 +89,7 @@ import com.pro.aifitnesstracker.data.nutrition.WaterIntakeStore
 import com.pro.aifitnesstracker.data.nutrition.WaterReminder
 import com.pro.aifitnesstracker.steps.StepCounterTracker
 import com.pro.aifitnesstracker.steps.StepCounterUiState
+import com.pro.aifitnesstracker.ui.components.ChartRange
 import com.pro.aifitnesstracker.ui.theme.AIFitnessTrackerTheme
 import com.pro.aifitnesstracker.ui.theme.ActionBlue
 import com.pro.aifitnesstracker.ui.theme.AssessmentBg
@@ -98,6 +98,7 @@ import com.pro.aifitnesstracker.ui.theme.BrandPrimary
 import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import kotlinx.coroutines.flow.drop
+import androidx.compose.ui.res.pluralStringResource
 
 private enum class WeightSetupStep {
     None,
@@ -173,7 +174,8 @@ internal data class HomeLayout(
 
 private data class HomeWorkout(
     @StringRes val titleRes: Int,
-    @StringRes val countRes: Int,
+    /** The program the card opens; its exercise count is shown on the card. */
+    val programId: String,
     @DrawableRes val imageRes: Int,
     val background: Color,
     val buttonColor: Color,
@@ -181,14 +183,14 @@ private data class HomeWorkout(
 )
 
 private val homeWorkouts = listOf(
-    HomeWorkout(R.string.full_body_workout, R.string.exercises_5, R.drawable.full_body_workout, Color(0xFFA29BF0), Color(0xFF5F59A1), 0.52f),
-    HomeWorkout(R.string.upper_body_workout, R.string.exercises_5, R.drawable.upper_body_workout, Color(0xFFF59494), Color(0xFFBA6767), 0.54f),
-    HomeWorkout(R.string.lower_body_workout, R.string.exercises_5, R.drawable.lower_body_workout, Color(0xFF82C9B5), Color(0xFF63B49D), 0.46f),
-    HomeWorkout(R.string.abs_core_workout, R.string.exercises_5, R.drawable.abs_work_out, Color(0xFF48A7D6), Color(0xFF1D79A7), 0.48f),
-    HomeWorkout(R.string.fat_loss_hiit, R.string.exercises_5, R.drawable.fat_loss, Color(0xFFF3B477), Color(0xFFE39345), 0.58f),
-    HomeWorkout(R.string.muscle_building, R.string.exercises_5, R.drawable.muscle_building, Color(0xFFB69AE8), Color(0xFF9271CE), 0.50f),
-    HomeWorkout(R.string.recovery_stretching, R.string.exercises_4, R.drawable.recovery_exe, Color(0xFF85C7E8), Color(0xFF68B5DB), 0.66f),
-    HomeWorkout(R.string.yoga_flexibility, R.string.exercises_3, R.drawable.yoga, Color(0xFFA4C6A0), Color(0xFF8AB585), 0.50f)
+    HomeWorkout(R.string.full_body_workout, "full_body", R.drawable.full_body_workout, Color(0xFFA29BF0), Color(0xFF5F59A1), 0.52f),
+    HomeWorkout(R.string.upper_body_workout, "upper_body", R.drawable.upper_body_workout, Color(0xFFF59494), Color(0xFFBA6767), 0.54f),
+    HomeWorkout(R.string.lower_body_workout, "lower_body", R.drawable.lower_body_workout, Color(0xFF82C9B5), Color(0xFF63B49D), 0.46f),
+    HomeWorkout(R.string.abs_core_workout, "abs_core", R.drawable.abs_work_out, Color(0xFF48A7D6), Color(0xFF1D79A7), 0.48f),
+    HomeWorkout(R.string.fat_loss_hiit, "fat_loss", R.drawable.fat_loss, Color(0xFFF3B477), Color(0xFFE39345), 0.58f),
+    HomeWorkout(R.string.muscle_building, "muscle_building", R.drawable.muscle_building, Color(0xFFB69AE8), Color(0xFF9271CE), 0.50f),
+    HomeWorkout(R.string.recovery_stretching, "recovery", R.drawable.recovery_exe, Color(0xFF85C7E8), Color(0xFF68B5DB), 0.66f),
+    HomeWorkout(R.string.yoga_flexibility, "yoga", R.drawable.yoga, Color(0xFFA4C6A0), Color(0xFF8AB585), 0.50f)
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -504,6 +506,7 @@ fun HomeScreen(
                     onOpenWarmups = { workoutStack = listOf(WorkoutRoute.Warmups) },
                     onOpenCreateYourOwn = { workoutStack = listOf(WorkoutRoute.CreateYourOwn) },
                     onOpenSettings = { showSettings = true },
+                    onOpenCustomWorkout = { workoutStack = listOf(WorkoutRoute.CustomProgram(it)) },
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -531,6 +534,7 @@ fun HomeScreen(
                         nutritionSheetPlan = plan
                         showNutritionSheet = true
                     },
+                    onOpenSettings = { showSettings = true },
                     waterSettings = waterSettings,
                     onEditWater = { showEditWater = true },
                     modifier = Modifier
@@ -740,7 +744,7 @@ private fun HomeDashboard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.settings_title),
                         tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
@@ -818,15 +822,16 @@ private fun HomeDashboard(
                     .height(sizes.workouts),
                 horizontalArrangement = Arrangement.spacedBy(workoutGap)
             ) {
-                itemsIndexed(homeWorkouts, key = { _, w -> w.titleRes }) { index, workout ->
+                items(homeWorkouts, key = { it.programId }) { workout ->
+                    val count = WorkoutCatalog.program(workout.programId)?.exerciseIds?.size ?: 0
                     WorkoutSeriesCard(
                         title = stringResource(workout.titleRes),
-                        subtitle = stringResource(workout.countRes),
+                        subtitle = pluralStringResource(R.plurals.workout_exercise_count, count, count),
                         background = workout.background,
                         buttonColor = workout.buttonColor,
                         imageRes = workout.imageRes,
                         imageFraction = workout.imageFraction,
-                        onStart = { WorkoutCatalog.programs.getOrNull(index)?.let { onOpenProgram(it.id) } },
+                        onStart = { onOpenProgram(workout.programId) },
                         modifier = Modifier
                             .fillParentMaxHeight()
                             .width(workoutCardWidth)
@@ -1107,7 +1112,8 @@ private fun StepStatsCluster(
     // minutes ring bottom-left and distance ring bottom-right, labels under each ring.
     val column = ringSize + 12.dp
     val step = ringSize * 1.15f
-    val rise = ringSize * 0.85f
+    // The side rings start below the middle ring's label, so "314 kcal" can't touch them.
+    val rise = ringSize + 14.dp
     Box(
         modifier = modifier.size(
             width = column + step * 2,
@@ -1278,8 +1284,15 @@ internal fun WeightProgressMiniCard(
     modifier: Modifier = Modifier
 ) {
     val latest = weightState.logs.firstOrNull()?.weightKg ?: weightState.currentWeightKg
-    val oldest = weightState.logs.lastOrNull()?.weightKg
-    val delta = if (latest != null && oldest != null) latest - oldest else null
+    // Change over the last 30 days, the same as the Weight screen's Month view (logs are
+    // newest first). Logs only from before that mean no change this month.
+    val monthStart = System.currentTimeMillis() - ChartRange.Month.days * 86_400_000L
+    val monthLogs = weightState.logs.filter { it.loggedAtMillis >= monthStart }
+    val delta = when {
+        weightState.logs.isEmpty() -> null
+        monthLogs.isEmpty() -> 0f
+        else -> monthLogs.first().weightKg - monthLogs.last().weightKg
+    }
     MiniStatCard(
         title = stringResource(R.string.weight_progress),
         iconRes = R.drawable.footsteps_weight_progress,
@@ -1351,7 +1364,8 @@ internal fun WeightProgressMiniCard(
 internal fun ActivityMiniCard(
     layout: HomeLayout,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activity: WeekActivitySummary = rememberWeekActivity()
 ) {
     MiniStatCard(
         title = stringResource(R.string.activity),
@@ -1360,58 +1374,17 @@ internal fun ActivityMiniCard(
         layout = layout,
         modifier = modifier.clickable(onClick = onClick)
     ) {
-        Canvas(
+        val maxMinutes = (activity.minutesPerDay.maxOrNull() ?: 0).coerceAtLeast(1)
+        MiniBars(
+            fractions = activity.minutesPerDay.map { it / maxMinutes.toFloat() },
+            color = Color(0xFF5EC8E0),
+            strokeWidth = 5.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-        ) {
-            if (size.width <= 0f || size.height <= 0f) return@Canvas
-            val bars = floatArrayOf(0.4f, 0.7f, 0.5f, 0.9f, 0.6f, 0.8f, 0.45f)
-            val gap = size.width / bars.size
-            bars.forEachIndexed { i, v ->
-                val x = gap * i + gap / 2f
-                drawLine(
-                    color = Color(0xFF5EC8E0),
-                    start = Offset(x, size.height),
-                    end = Offset(x, size.height * (1f - v)),
-                    strokeWidth = 5.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
-        }
-        Text(
-            "5.8km",
-            fontFamily = SourceSansPro,
-            fontWeight = FontWeight.Bold,
-            fontSize = layout.miniValue,
-            lineHeight = layout.miniValue,
-            color = AssessmentTitleColor
         )
         Text(
-            "264kcal",
-            fontFamily = SourceSansPro,
-            fontSize = layout.miniCaption,
-            lineHeight = layout.miniCaption,
-            color = TextSecondary
-        )
-    }
-}
-
-@Composable
-internal fun SleepMiniCard(
-    layout: HomeLayout,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    MiniStatCard(
-        title = stringResource(R.string.sleep_tracker),
-        iconRes = R.drawable.sleep_tracker,
-        panelColor = Color(0xFFDDF6F0),
-        layout = layout,
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Text(
-            text = "Sleep & Recovery",
+            text = formatMiniMinutes(activity.activeMinutes),
             fontFamily = SourceSansPro,
             fontWeight = FontWeight.Bold,
             fontSize = layout.miniValue,
@@ -1421,32 +1394,114 @@ internal fun SleepMiniCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            "7h 20m",
+            text = stringResource(R.string.activity_mini_week_kcal, activity.kcal),
             fontFamily = SourceSansPro,
             fontSize = layout.miniCaption,
             lineHeight = layout.miniCaption,
-            color = TextSecondary
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Canvas(
+    }
+}
+
+@Composable
+internal fun SleepMiniCard(
+    layout: HomeLayout,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    sleep: SleepCardSummary? = rememberSleepCard()
+) {
+    val lastMinutes = sleep?.lastDurationMinutes?.takeIf { sleep.hasRecords }
+    MiniStatCard(
+        title = stringResource(R.string.sleep_tracker),
+        iconRes = R.drawable.sleep_tracker,
+        panelColor = Color(0xFFDDF6F0),
+        layout = layout,
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Text(
+            text = when {
+                sleep == null -> stringResource(R.string.weight_unset)
+                lastMinutes == null -> stringResource(R.string.sleep_mini_empty)
+                else -> formatMiniMinutes(lastMinutes)
+            },
+            fontFamily = SourceSansPro,
+            fontWeight = FontWeight.Bold,
+            fontSize = layout.miniValue,
+            lineHeight = layout.miniValue,
+            color = AssessmentTitleColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = when {
+                sleep == null -> ""
+                lastMinutes == null -> stringResource(R.string.sleep_mini_empty_hint)
+                sleep.lastWasLastNight -> stringResource(R.string.sleep_mini_last_night)
+                else -> formatMiniDate(sleep.lastSleepDate)
+            },
+            fontFamily = SourceSansPro,
+            fontSize = layout.miniCaption,
+            lineHeight = layout.miniCaption,
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        val hours = sleep?.hoursPerDay.orEmpty().ifEmpty { List(7) { 0.0 } }
+        val maxHours = (hours.maxOrNull() ?: 0.0).coerceAtLeast(8.0)
+        MiniBars(
+            fractions = hours.map { (it / maxHours).toFloat() },
+            color = BrandPrimary,
+            strokeWidth = 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-        ) {
-            if (size.width <= 0f || size.height <= 0f) return@Canvas
-            val bars = floatArrayOf(0.4f, 0.7f, 0.55f, 0.9f, 0.65f, 0.8f, 0.5f)
-            val gap = size.width / bars.size
-            bars.forEachIndexed { i, v ->
-                val x = gap * i + gap / 2f
-                drawLine(
-                    color = BrandPrimary,
-                    start = Offset(x, size.height),
-                    end = Offset(x, size.height * (1f - v)),
-                    strokeWidth = 4.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-            }
+        )
+    }
+}
+
+/** One rounded bar per day; days with nothing get a faint stub so the week still reads as a week. */
+@Composable
+private fun MiniBars(
+    fractions: List<Float>,
+    color: Color,
+    strokeWidth: Dp,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        if (size.width <= 0f || size.height <= 0f || fractions.isEmpty()) return@Canvas
+        val gap = size.width / fractions.size
+        val stroke = strokeWidth.toPx()
+        // Leave room for the round caps so full and empty bars stay inside the panel.
+        val usable = (size.height - stroke).coerceAtLeast(0f)
+        fractions.forEachIndexed { i, raw ->
+            val v = raw.coerceIn(0f, 1f)
+            val x = gap * i + gap / 2f
+            val bottom = size.height - stroke / 2f
+            drawLine(
+                color = if (v > 0f) color else color.copy(alpha = 0.25f),
+                start = Offset(x, bottom),
+                end = Offset(x, bottom - usable * v),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round
+            )
         }
     }
+}
+
+@Composable
+private fun formatMiniMinutes(minutes: Int): String =
+    if (minutes >= 60) stringResource(R.string.activity_hours_minutes, minutes / 60, minutes % 60)
+    else stringResource(R.string.activity_minutes, minutes)
+
+/** "2026-12-08" -> "Dec 8". */
+private fun formatMiniDate(raw: String?): String {
+    if (raw.isNullOrBlank()) return ""
+    return runCatching {
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(raw.take(10))
+        java.text.SimpleDateFormat("MMM d", java.util.Locale.US).format(date!!)
+    }.getOrDefault(raw)
 }
 
 @Composable

@@ -1,6 +1,8 @@
 package com.pro.aifitnesstracker.ui.screens
 
 import android.content.Context
+import com.pro.aifitnesstracker.steps.StepCounterTracker
+import com.pro.aifitnesstracker.steps.StepPreferences
 import org.json.JSONArray
 import java.util.Calendar
 
@@ -48,18 +50,27 @@ data class WorkoutPlan(
     val sessions: List<PlanSession>
 )
 
-private enum class SessionType(val title: String, val pool: List<String>) {
-    FatBurn("Fat Burn", listOf("jumping_jacks", "high_knees", "squats", "mountain_climbers", "push_ups", "burpees", "bicycle_crunches", "lunges", "planks", "step_ups")),
-    FullBody("Full Body", listOf("squats", "push_ups", "rows", "lunges", "glute_bridges", "planks", "shoulder_press", "dead_bugs")),
-    Upper("Upper Strength", listOf("push_ups", "rows", "chest_press", "shoulder_press", "bicep_curls", "overhead_press", "planks")),
-    Lower("Lower Strength", listOf("squats", "lunges", "glute_bridges", "step_ups", "deadlifts", "calf_raises", "leg_raises")),
-    Push("Push Day", listOf("bench_press", "push_ups", "chest_press", "overhead_press", "shoulder_press", "planks")),
-    Pull("Pull Day", listOf("deadlifts", "rows", "bicep_curls", "dead_bugs", "leg_raises", "glute_bridges")),
-    Legs("Leg Day", listOf("squats", "lunges", "glute_bridges", "step_ups", "calf_raises", "deadlifts")),
-    Core("Core", listOf("planks", "crunches", "dead_bugs", "bicycle_crunches", "leg_raises", "mountain_climbers")),
-    Cardio("Cardio Endurance", listOf("jumping_jacks", "step_ups", "high_knees", "squats", "mountain_climbers", "lunges", "burpees")),
-    Mobility("Mobility & Recovery", listOf("cat_cow", "downward_dog", "hip_stretches", "childs_pose", "mobility_drills", "breathing", "gentle_stretches"))
+/** [focus] picks extra exercises when the pool runs short; [avoid] keeps the other half of a split out. */
+private enum class SessionType(
+    val title: String,
+    val pool: List<String>,
+    val focus: Set<FocusArea>,
+    val avoid: Set<FocusArea> = emptySet()
+) {
+    FatBurn("Fat Burn", focus = setOf(FocusArea.FullBody, FocusArea.Legs, FocusArea.Abs), pool = listOf("jumping_jacks", "high_knees", "squats", "mountain_climbers", "push_ups", "burpees", "bicycle_crunches", "lunges", "planks", "step_ups")),
+    FullBody("Full Body", focus = setOf(FocusArea.FullBody, FocusArea.Legs, FocusArea.Chest, FocusArea.Back, FocusArea.Abs), pool = listOf("squats", "push_ups", "rows", "lunges", "glute_bridges", "planks", "shoulder_press", "dead_bugs")),
+    Upper("Upper Strength", focus = setOf(FocusArea.Chest, FocusArea.Back, FocusArea.Shoulders, FocusArea.Arms), pool = listOf("push_ups", "rows", "chest_press", "shoulder_press", "bicep_curls", "overhead_press", "planks")),
+    Lower("Lower Strength", focus = setOf(FocusArea.Legs, FocusArea.Calves), pool = listOf("squats", "lunges", "glute_bridges", "step_ups", "deadlifts", "calf_raises", "leg_raises")),
+    Push("Push Day", focus = setOf(FocusArea.Chest, FocusArea.Shoulders, FocusArea.Arms), avoid = setOf(FocusArea.Back), pool = listOf("bench_press", "push_ups", "chest_press", "overhead_press", "shoulder_press", "planks")),
+    Pull("Pull Day", focus = setOf(FocusArea.Back, FocusArea.Arms), avoid = setOf(FocusArea.Chest, FocusArea.Shoulders), pool = listOf("deadlifts", "rows", "bicep_curls", "dead_bugs", "leg_raises", "glute_bridges")),
+    Legs("Leg Day", focus = setOf(FocusArea.Legs, FocusArea.Calves), pool = listOf("squats", "lunges", "glute_bridges", "step_ups", "calf_raises", "deadlifts")),
+    Core("Core", focus = setOf(FocusArea.Abs), pool = listOf("planks", "crunches", "dead_bugs", "bicycle_crunches", "leg_raises", "mountain_climbers")),
+    Cardio("Cardio Endurance", focus = setOf(FocusArea.FullBody, FocusArea.Legs, FocusArea.Calves), pool = listOf("jumping_jacks", "step_ups", "high_knees", "squats", "mountain_climbers", "lunges", "burpees")),
+    Mobility("Mobility & Recovery", focus = setOf(FocusArea.FullBody, FocusArea.Back, FocusArea.Legs, FocusArea.Shoulders), pool = listOf("cat_cow", "downward_dog", "hip_stretches", "childs_pose", "mobility_drills", "breathing", "gentle_stretches"))
 }
+
+/** A session is never shorter than this, even if it has to leave its focus. */
+private const val MinSessionExercises = 4
 
 /** Gentle exercises used to fill a session when limitations remove too many. */
 private val lowImpactFallback = listOf(
@@ -163,7 +174,25 @@ fun buildWorkoutPlan(profile: AssessmentProfile): WorkoutPlan {
         val shift = if (pool.isEmpty()) 0 else (occurrence * 2) % pool.size
         pool = pool.drop(shift) + pool.take(shift)
         val count = if (type == SessionType.Mobility) 5 else perSession
-        val ids = (pool + lowImpactFallback.filterNot { it in excluded || it in pool }).take(count)
+        // Top up a short pool with exercises of the same focus (stretches only on mobility
+        // days, gentlest first), so a Core day stays a core day; only below the minimum
+        // does it fall back to the general low-impact list.
+        val fillers = WorkoutCatalog.exercises
+            .filter { ex ->
+                ex.id !in excluded && ex.id !in pool &&
+                    (level != PlanLevel.Beginner || ex.id !in beginnerSwaps) &&
+                    (type == SessionType.Mobility) == (ex.met < 3f) &&
+                    ex.focusAreas.any { it in type.focus } &&
+                    ex.focusAreas.none { it in type.avoid }
+            }
+            .sortedWith(compareBy({ it.id !in lowImpactFallback }, { it.met }))
+            .map { it.id }
+        val onFocus = (pool + fillers).take(count)
+        val ids = if (onFocus.size >= MinSessionExercises) {
+            onFocus
+        } else {
+            (onFocus + lowImpactFallback.filterNot { it in excluded || it in onFocus }).take(MinSessionExercises)
+        }
 
         val exercises = ids.mapNotNull { WorkoutCatalog.exercise(it) }.map { ex ->
             // Stretches / holds keep their own length; everything else uses the level's work time.
@@ -220,6 +249,17 @@ object WorkoutPlanStore {
             // A new plan starts with a clean week.
             .remove("completed")
             .apply()
+        // A first step goal from the answers; one the user picked is kept.
+        if (!StepPreferences(context).hasGoal()) {
+            StepCounterTracker.updateGoal(context, suggestedStepGoal(profile))
+        }
+    }
+
+    /** 7,000 from age 60, 10,000 for weight loss and endurance, 8,000 otherwise. */
+    fun suggestedStepGoal(profile: AssessmentProfile): Int = when {
+        profile.age >= 60 -> 7_000
+        profile.goal == FitnessGoal.LoseWeight || profile.goal == FitnessGoal.Endurance -> 10_000
+        else -> 8_000
     }
 
     /** Monday of the current week, as epoch day. */

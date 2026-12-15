@@ -71,6 +71,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.pluralStringResource
 
 private const val KG_MIN = 30
 private const val KG_MAX = 250
@@ -471,6 +472,7 @@ private fun DialogWeightRuler(
 
 @Composable
 fun DeleteWeightLogsDialog(
+    count: Int,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -504,7 +506,7 @@ fun DeleteWeightLogsDialog(
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.delete_recent_logs_title),
+                text = pluralStringResource(R.plurals.delete_logs_title, count, count),
                 fontFamily = SourceSansPro,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -513,7 +515,7 @@ fun DeleteWeightLogsDialog(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.delete_recent_logs_message),
+                text = pluralStringResource(R.plurals.delete_logs_message, count, count),
                 fontFamily = SourceSansPro,
                 fontSize = 13.sp,
                 color = TextSecondary,

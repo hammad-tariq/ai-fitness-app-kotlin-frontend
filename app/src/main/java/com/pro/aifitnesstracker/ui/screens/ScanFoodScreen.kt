@@ -111,6 +111,7 @@ fun ScanFoodScreen(
 
     var step by remember { mutableStateOf<ScanFoodStep>(ScanFoodStep.Camera) }
     var isSaving by remember { mutableStateOf(false) }
+    var retryingNutrition by remember { mutableStateOf(false) }
     var capturing by remember { mutableStateOf(false) }
     var cameraFailed by remember { mutableStateOf(false) }
 
@@ -176,8 +177,30 @@ fun ScanFoodScreen(
                 onBack = { step = ScanFoodStep.Camera },
                 primaryButtonText = if (onAddToMeal != null) stringResource(R.string.add_to_meal) else null,
                 primaryButtonColor = if (onAddToMeal != null) ActionBlue else ScanPurple,
+                retrying = retryingNutrition,
+                onRetryNutrition = {
+                    if (retryingNutrition) return@ScanFoodResultScreen
+                    scope.launch {
+                        retryingNutrition = true
+                        try {
+                            val updated = api.completeNutrition(current.result)
+                            // Only if the user is still looking at this result.
+                            if (step !== current) return@launch
+                            step = current.copy(result = updated)
+                            if (!updated.hasNutrition) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.scan_nutrition_still_missing),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        } finally {
+                            retryingNutrition = false
+                        }
+                    }
+                },
                 onAddToLog = {
-                    if (isSaving) return@ScanFoodResultScreen
+                    if (isSaving || !current.result.hasNutrition) return@ScanFoodResultScreen
                     scope.launch {
                         isSaving = true
                         try {

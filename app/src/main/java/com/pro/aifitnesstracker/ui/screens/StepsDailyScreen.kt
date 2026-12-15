@@ -79,6 +79,9 @@ import com.pro.aifitnesstracker.ui.theme.SourceSansPro
 import com.pro.aifitnesstracker.ui.theme.TextSecondary
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalContext
+import com.pro.aifitnesstracker.steps.StepPreferences
+import java.text.SimpleDateFormat
 
 private const val GoalMin = 1_000
 private const val GoalDefaultMax = 30_000
@@ -260,7 +263,14 @@ fun StepsDailyScreen(
                     color = AssessmentTitleColor
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                DailyStepRow(steps = todaySteps, goal = initialGoal)
+                DailyStepRow(label = stringResource(R.string.today), steps = todaySteps, goal = initialGoal)
+                // Earlier days, kept on the phone for 30 days.
+                val context = LocalContext.current
+                val history = remember { StepPreferences(context).history() }
+                history.forEach { (day, steps) ->
+                    Spacer(modifier = Modifier.height(10.dp))
+                    DailyStepRow(label = formatStepDay(day), steps = steps, goal = initialGoal)
+                }
                 Spacer(modifier = Modifier.height(22.dp))
             } else {
                 Spacer(modifier = Modifier.height(28.dp))
@@ -644,7 +654,7 @@ private fun StepStatCard(
 
 /** "Today — n steps" on the left, the daily goal on the right. */
 @Composable
-private fun DailyStepRow(steps: Int, goal: Int) {
+private fun DailyStepRow(label: String, steps: Int, goal: Int) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
@@ -672,7 +682,7 @@ private fun DailyStepRow(steps: Int, goal: Int) {
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.today),
+                text = label,
                 fontFamily = SourceSansPro,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -702,6 +712,12 @@ private fun DailyStepRow(steps: Int, goal: Int) {
         }
     }
 }
+
+/** "2026-12-10" as "Thu, Dec 10". */
+private fun formatStepDay(day: String): String = runCatching {
+    val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day)
+    SimpleDateFormat("EEE, MMM d", Locale.US).format(date!!)
+}.getOrDefault(day)
 
 private fun goalFraction(goal: Int, maxGoal: Int): Float {
     val span = (maxGoal - GoalMin).coerceAtLeast(1)

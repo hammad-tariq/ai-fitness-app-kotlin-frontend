@@ -85,6 +85,13 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 private val SleepPurple = ActionBlue
 private val AnalyticsBg = Color(0xFFF1EDFF)
@@ -124,6 +131,7 @@ fun SleepTrackerScreen(
     var sounds by remember { mutableStateOf<List<SleepSound>>(emptyList()) }
     var soundsLoading by remember { mutableStateOf(false) }
     var showTrackSleep by remember { mutableStateOf(false) }
+    var showAllLogs by remember { mutableStateOf(false) }
     var rangeState by remember { mutableStateOf(ChartRange.Week) }
     val range = rangeOverride ?: rangeState
     /** Logs of the last 4 weeks, loaded when Month is picked (the overview only covers 7 days). */
@@ -143,10 +151,6 @@ fun SleepTrackerScreen(
         }
     }
 
-    fun comingSoon() {
-        Toast.makeText(context, context.getString(R.string.coming_soon), Toast.LENGTH_SHORT).show()
-    }
-
     if (showTrackSleep) {
         BackHandler { showTrackSleep = false }
         TrackSleepScreen(
@@ -155,6 +159,16 @@ fun SleepTrackerScreen(
                 showTrackSleep = false
                 refreshKey++
             }
+        )
+        return
+    }
+
+    if (showAllLogs) {
+        BackHandler { showAllLogs = false }
+        SleepLogsScreen(
+            onBack = { showAllLogs = false },
+            onChanged = { refreshKey++ },
+            modifier = modifier
         )
         return
     }
@@ -324,7 +338,7 @@ fun SleepTrackerScreen(
                             color = SleepPurple,
                             modifier = Modifier.clickable {
                                 onViewAllLogs()
-                                comingSoon()
+                                showAllLogs = true
                             }
                         )
                     }
@@ -486,13 +500,19 @@ fun SleepTrackerScreen(
                 EnterManuallySleepDialog(
                     onDismiss = { dialog = SleepDialog.None },
                     onSave = { fellMinutes, wakeMinutes, dateMillis ->
+                        var wakeDate = dateMillis
+                        if (wakeMinutes <= fellMinutes) {
+                            wakeDate += 24L * 60L * 60L * 1000L
+                        }
+                        // Caught here so the user gets a plain message, not the server's.
+                        val wakeAt = startOfDayMillis(wakeDate) + wakeMinutes * 60_000L
+                        if (wakeAt > System.currentTimeMillis()) {
+                            Toast.makeText(context, context.getString(R.string.sleep_error_future), Toast.LENGTH_LONG).show()
+                            return@EnterManuallySleepDialog
+                        }
                         scope.launch {
                             saving = true
                             try {
-                                var wakeDate = dateMillis
-                                if (wakeMinutes <= fellMinutes) {
-                                    wakeDate += 24L * 60L * 60L * 1000L
-                                }
                                 api.createManualLog(
                                     clientId = clientId,
                                     bedAtIso = toIsoDateTime(dateMillis, fellMinutes),
@@ -510,7 +530,7 @@ fun SleepTrackerScreen(
                                 e.rethrowIfCancellation()
                                 Toast.makeText(
                                     context,
-                                    e.message ?: context.getString(R.string.sleep_load_failed),
+                                    sleepErrorMessage(context, e, R.string.sleep_save_failed),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } finally {
@@ -930,7 +950,7 @@ private fun SleepTimerCard(
 }
 
 @Composable
-private fun SleepLogCard(log: SleepLog) {
+private fun SleepLogCard(log: SleepLog, onDelete: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
@@ -987,7 +1007,179 @@ private fun SleepLogCard(log: SleepLog) {
             fontSize = 14.sp,
             color = AssessmentTitleColor
         )
+        if (onDelete != null) {
+            Spacer(Modifier.width(4.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_trash),
+                    contentDescription = stringResource(R.string.sleep_delete_entry),
+                    tint = TextSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
+}
+
+/** "View All": every saved night, newest first, each with a delete button. */
+@Composable
+private fun SleepLogsScreen(
+    onBack: () -> Unit,
+    onChanged: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val api = remember { SleepApi() }
+    val clientId = remember { ClientIdStore.getOrCreate(context) }
+    var logs by remember { mutableStateOf<List<SleepLog>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<SleepLog?>(null) }
+    var deleting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        try {
+            logs = api.listLogs(clientId)
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            failed = true
+            Toast.makeText(context, sleepErrorMessage(context, e, R.string.sleep_load_failed), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFFFCFCFF), Color(0xFFF4F2FE))))
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+        ) {
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(BackButtonBg)
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_back_chevron),
+                        contentDescription = stringResource(R.string.back),
+                        tint = AssessmentTitleColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.sleep_log),
+                    fontFamily = SourceSansPro,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = AssessmentTitleColor
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            val items = logs
+            when {
+                items == null && !failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = SleepPurple)
+                }
+                items.isNullOrEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.no_record_found),
+                        fontFamily = SourceSansPro,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = AssessmentTitleColor
+                    )
+                }
+                else -> LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp)
+                ) {
+                    items(items, key = { it.id }) { log ->
+                        SleepLogCard(log = log, onDelete = { pendingDelete = log })
+                    }
+                }
+            }
+        }
+        if (deleting) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = SleepPurple)
+            }
+        }
+    }
+
+    pendingDelete?.let { log ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = Color.White,
+            // The theme's onSurface is white, which would hide the text on a white dialog.
+            titleContentColor = AssessmentTitleColor,
+            textContentColor = AssessmentTitleColor,
+            title = {
+                Text(stringResource(R.string.sleep_delete_entry), fontFamily = SourceSansPro, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    stringResource(R.string.sleep_delete_confirm, formatSleepDate(log.sleepDate)),
+                    fontFamily = SourceSansPro
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    scope.launch {
+                        deleting = true
+                        try {
+                            api.deleteLog(clientId, log.id)
+                            logs = logs?.filterNot { it.id == log.id }
+                            onChanged()
+                        } catch (e: Exception) {
+                            e.rethrowIfCancellation()
+                            Toast.makeText(
+                                context,
+                                sleepErrorMessage(context, e, R.string.sleep_delete_failed),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } finally {
+                            deleting = false
+                        }
+                    }
+                }) {
+                    Text(stringResource(R.string.delete), color = Color(0xFFEB5757), fontFamily = SourceSansPro)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.cancel), color = AssessmentTitleColor, fontFamily = SourceSansPro)
+                }
+            }
+        )
+    }
+}
+
+/** A plain message for a failed sleep request; the server's text names its fields. */
+private fun sleepErrorMessage(context: Context, e: Exception, @StringRes fallback: Int): String = when {
+    "future" in e.message.orEmpty().lowercase() -> context.getString(R.string.sleep_error_future)
+    e is java.net.UnknownHostException || e is java.net.ConnectException ||
+        e is java.net.SocketTimeoutException -> context.getString(R.string.sleep_error_offline)
+    else -> context.getString(fallback)
 }
 
 private fun averageDurationDisplay(overview: SleepOverview): String {

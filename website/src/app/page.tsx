@@ -110,7 +110,7 @@ export default function HomePage() {
             </p>
             <StoreButtons className="mt-9 justify-center lg:justify-start" />
             <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-[0.92rem] text-[#a9acd0] lg:justify-start">
-              {["No sign-up needed", "No wearable needed", "No equipment needed"].map((item) => (
+              {["No sign-up needed", "No wearable needed", "No ads"].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <span className="grid size-5 place-items-center rounded-full bg-white/10 text-[#9fe8c8]">
                     <CheckIcon width={13} height={13} />
@@ -157,7 +157,7 @@ export default function HomePage() {
               </span>
               <span className="text-left leading-tight">
                 <span className="block text-[0.72rem] text-[#b9bbd6]">Full Body Workout</span>
-                <span className="block font-bold">15 min · 5 moves</span>
+                <span className="block font-bold">13 min · 5 moves</span>
               </span>
             </div>
           </div>
