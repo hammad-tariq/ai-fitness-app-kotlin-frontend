@@ -64,10 +64,10 @@ import java.text.NumberFormat
 private const val SupportEmail = "reachus@aimdigital.tech"
 
 /**
- * Set to https://<website domain>/privacy once the website is live; while empty, the
- * Privacy Policy row shows a "not available yet" message.
+ * The website's privacy page (Firebase Hosting). Change it if the site moves to its own
+ * domain; while empty, the Privacy Policy row shows a "not available yet" message.
  */
-private const val PrivacyPolicyUrl = ""
+private const val PrivacyPolicyUrl = "https://repweave-app.web.app/privacy"
 
 /** App settings, opened from the gear button on Home and Workout. */
 @Composable

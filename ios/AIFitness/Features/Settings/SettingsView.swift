@@ -6,8 +6,8 @@ import SwiftUI
 enum AppLinks {
     /// The App Store page, e.g. https://apps.apple.com/app/id1234567890 (fill in after release).
     static let appStoreURL = ""
-    /// The website's privacy policy page (fill in once the domain is final).
-    static let privacyPolicyURL = ""
+    /// The website's privacy policy page (Firebase Hosting). Change it if the site moves to its own domain.
+    static let privacyPolicyURL = "https://repweave-app.web.app/privacy"
     static let supportEmail = "reachus@aimdigital.tech"
 }
 

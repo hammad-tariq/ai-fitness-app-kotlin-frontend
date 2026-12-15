@@ -42,9 +42,9 @@ Unit tests for the ported logic (nutrition targets, the coach's profile note, me
 ## Before the App Store
 
 - **App icon:** add a 1024 × 1024 PNG (no transparency) to `Assets.xcassets/AppIcon`.
-- **Links:** fill in `AppLinks` in `Features/Settings/SettingsView.swift`: the App Store URL
-  (used by Share and Rate Us) and the privacy policy URL on the website. Until then those rows
-  show a message instead of opening a wrong address.
+- **Links:** fill in the App Store URL in `AppLinks` (`Features/Settings/SettingsView.swift`),
+  used by Share and Rate Us; until then Share sends the text without a link. The privacy policy
+  link already points to the website.
 - **Large images:** some photos in `Assets.xcassets/Images` are very large (the statues are
   3900 × 2912). The app decodes them at screen size (`Core/AssetImage.swift`), but smaller files
   would make the app download smaller.
