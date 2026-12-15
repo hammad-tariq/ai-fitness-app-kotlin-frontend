@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin · {{ app_name }}</title>
+  <link rel="stylesheet" href="/static/css/admin.css" />
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="login-view" class="login-screen">
+    <div class="login-card">
+      <h1>{{ app_name }} Admin</h1>
+      <p class="lede">Sign in with <strong>ADMIN_API_KEY</strong> from server <code>.env</code>.</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="admin-key">Admin API key</label>
+          <input id="admin-key" type="password" autocomplete="current-password" required placeholder="ADMIN_API_KEY" />
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn">Log in</button>
+        </div>
+        <div id="login-status" class="status hidden"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD SHELL -->
+  <div id="app-view" class="admin-shell hidden">
+    <header class="admin-header">
+      <div class="admin-brand">{{ app_name }} <small>Admin</small></div>
+      <div class="admin-header-right">
+        <span>Signed in as <strong>Administrator</strong></span>
+        <button type="button" id="btn-logout" class="btn btn-ghost">Log out</button>
+      </div>
+    </header>
+
+    <div class="admin-body">
+      <aside class="admin-sidebar">
+        <div class="sidebar-section">Menu</div>
+        <ul class="sidebar-menu">
+          <li>
+            <button type="button" class="nav-btn active" data-page="home">
+              <span class="icon">⌂</span> Home
+            </button>
+          </li>
+        </ul>
+        <div class="sidebar-section">Workouts</div>
+        <ul class="sidebar-menu">
+          <li>
+            <button type="button" class="nav-btn" data-page="workouts-list">
+              <span class="icon">☰</span> Workouts
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-page="workouts-create">
+              <span class="icon">＋</span> Create workout
+            </button>
+          </li>
+        </ul>
+        <div class="sidebar-section">Exercises</div>
+        <ul class="sidebar-menu">
+          <li>
+            <button type="button" class="nav-btn" data-page="exercises-list">
+              <span class="icon">☰</span> Exercises
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-btn" data-page="exercises-create">
+              <span class="icon">＋</span> Create exercise
+            </button>
+          </li>
+        </ul>
+      </aside>
+
+      <main class="admin-content">
+        <!-- HOME -->
+        <section id="page-home" class="page-panel">
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-sub">Manage workout plans and the exercise library.</p>
+          <div class="panel">
+            <h2>Quick links</h2>
+            <p class="field-hint" style="margin-bottom:0.75rem">
+              Use the left menu (Flask-Admin style). Typical flow: create exercises first, then build a workout from them.
+            </p>
+            <div class="btn-row" style="margin-top:0">
+              <button type="button" class="btn nav-jump" data-page="exercises-create">Create exercise</button>
+              <button type="button" class="btn btn-ghost nav-jump" data-page="workouts-create">Create workout</button>
+              <button type="button" class="btn btn-ghost nav-jump" data-page="exercises-list">Exercise list</button>
+              <button type="button" class="btn btn-ghost nav-jump" data-page="workouts-list">Workout list</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Publisher id</h2>
+            <p class="field-hint">Workouts are saved under this id via existing mobile APIs.</p>
+            <p class="mono" id="publisher-id"></p>
+          </div>
+        </section>
+
+        <!-- WORKOUT LIST -->
+        <section id="page-workouts-list" class="page-panel hidden">
+          <h1 class="page-title">Workouts</h1>
+          <p class="page-sub">Workouts created from this admin publisher.</p>
+          <div class="panel">
+            <div class="btn-row" style="margin-top:0; justify-content:space-between">
+              <h2 style="margin:0; border:0; padding:0">List</h2>
+              <div>
+                <button type="button" id="btn-refresh-workouts" class="btn btn-ghost">Refresh</button>
+                <button type="button" class="btn nav-jump" data-page="workouts-create">Create</button>
+              </div>
+            </div>
+            <div id="workout-list-status" class="status hidden"></div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>Media</th>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Duration</th>
+                    <th>Calories</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="workout-list-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- WORKOUT CREATE -->
+        <section id="page-workouts-create" class="page-panel hidden">
+          <h1 class="page-title">Create workout</h1>
+          <p class="page-sub">Select library exercises, then set cover media and details.</p>
+          <div class="panel">
+            <h2>Workout details</h2>
+            <form id="workout-form">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="w-title">Title</label>
+                  <input id="w-title" type="text" maxlength="120" required placeholder="Chest Workout" />
+                </div>
+                <div class="field">
+                  <label for="w-category">Category</label>
+                  <input id="w-category" type="text" maxlength="64" placeholder="chest" />
+                </div>
+                <div class="field">
+                  <label for="w-duration">Duration (minutes)</label>
+                  <input id="w-duration" type="number" min="1" max="300" value="25" required />
+                </div>
+                <div class="field">
+                  <label for="w-calories">Calories (kcal)</label>
+                  <input id="w-calories" type="number" min="0" max="5000" value="400" required />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="w-thumbnail">Cover thumbnail</label>
+                  <input id="w-thumbnail" type="file" accept=".jpg,.jpeg,.png,.webp,image/*" />
+                </div>
+                <div class="field">
+                  <label for="w-video">Main workout video</label>
+                  <input id="w-video" type="file" accept=".mp4,.mov,.webm,.m4v,video/*" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="w-rest">Rest timer (seconds)</label>
+                  <input id="w-rest" type="number" min="0" max="600" value="30" />
+                </div>
+                <div class="field">
+                  <label for="w-countdown">Countdown (seconds)</label>
+                  <input id="w-countdown" type="number" min="0" max="120" value="10" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Exercises from library</label>
+                <div class="btn-row" style="margin-top:0; margin-bottom:0.45rem">
+                  <button type="button" id="btn-reload-exercises" class="btn btn-ghost">Reload library</button>
+                </div>
+                <div id="exercise-picker" class="picker"></div>
+              </div>
+              <div class="btn-row">
+                <button type="submit" id="btn-create-workout" class="btn">Save</button>
+                <button type="button" class="btn btn-ghost nav-jump" data-page="workouts-list">Cancel</button>
+              </div>
+              <div id="workout-progress" class="progress hidden"><span></span></div>
+              <div id="workout-status" class="status hidden"></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- EXERCISE LIST -->
+        <section id="page-exercises-list" class="page-panel hidden">
+          <h1 class="page-title">Exercises</h1>
+          <p class="page-sub">Shared exercise library used by the mobile app.</p>
+          <div class="panel">
+            <div class="btn-row" style="margin-top:0; justify-content:space-between">
+              <h2 style="margin:0; border:0; padding:0">List</h2>
+              <div>
+                <button type="button" id="btn-refresh-exercises" class="btn btn-ghost">Refresh</button>
+                <button type="button" class="btn nav-jump" data-page="exercises-create">Create</button>
+              </div>
+            </div>
+            <div id="exercise-list-status" class="status hidden"></div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>Media</th>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Focus</th>
+                    <th>Sets×Reps</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="exercise-list-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- EXERCISE CREATE -->
+        <section id="page-exercises-create" class="page-panel hidden">
+          <h1 class="page-title">Create exercise</h1>
+          <p class="page-sub">Add a library exercise with thumbnail and video.</p>
+          <div class="panel">
+            <h2>Exercise details</h2>
+            <form id="exercise-form">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="e-name">Name</label>
+                  <input id="e-name" type="text" maxlength="160" required placeholder="Push Ups" />
+                </div>
+                <div class="field">
+                  <label for="e-focus">Focus</label>
+                  <select id="e-focus">
+                    <option value="chest">Chest</option>
+                    <option value="abs">Abs</option>
+                    <option value="back">Back</option>
+                    <option value="arms">Arms</option>
+                    <option value="legs">Legs</option>
+                    <option value="full_body" selected>Full Body</option>
+                    <option value="hiit">HIIT</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="e-sets">Default sets</label>
+                  <input id="e-sets" type="number" min="1" max="50" value="3" />
+                </div>
+                <div class="field">
+                  <label for="e-reps">Default reps</label>
+                  <input id="e-reps" type="number" min="1" max="500" value="12" />
+                </div>
+                <div class="field">
+                  <label for="e-duration">Duration (seconds)</label>
+                  <input id="e-duration" type="number" min="1" max="3600" value="30" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="e-thumbnail">Thumbnail</label>
+                  <input id="e-thumbnail" type="file" accept=".jpg,.jpeg,.png,.webp,image/*" />
+                </div>
+                <div class="field">
+                  <label for="e-video">Video</label>
+                  <input id="e-video" type="file" accept=".mp4,.mov,.webm,.m4v,video/*" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="e-equipment">Equipment (one per line)</label>
+                <textarea id="e-equipment" placeholder="Mat"></textarea>
+              </div>
+              <div class="field">
+                <label for="e-instructions">Instructions (one per line)</label>
+                <textarea id="e-instructions" required placeholder="Keep core tight"></textarea>
+              </div>
+              <div class="field">
+                <label for="e-focus-areas">Focus areas (one per line)</label>
+                <textarea id="e-focus-areas" placeholder="Chest"></textarea>
+              </div>
+              <div class="field">
+                <label for="e-mistakes">Common mistakes (one per line)</label>
+                <textarea id="e-mistakes"></textarea>
+              </div>
+              <div class="field">
+                <label for="e-breathing">Breathing tips (one per line)</label>
+                <textarea id="e-breathing"></textarea>
+              </div>
+              <div class="btn-row">
+                <button type="submit" id="btn-create-exercise" class="btn">Save</button>
+                <button type="button" class="btn btn-ghost nav-jump" data-page="exercises-list">Cancel</button>
+              </div>
+              <div id="exercise-progress" class="progress hidden"><span></span></div>
+              <div id="exercise-status" class="status hidden"></div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Video player: src set only on click (preload=none) -->
+  <div id="video-modal" class="video-modal hidden" aria-hidden="true">
+    <div class="video-modal-backdrop" data-close-video></div>
+    <div class="video-modal-dialog" role="dialog" aria-label="Video player">
+      <button type="button" class="video-modal-close" data-close-video aria-label="Close">×</button>
+      <video id="video-player" controls preload="none" playsinline></video>
+      <p id="video-modal-empty" class="field-hint hidden">No video uploaded for this item.</p>
+    </div>
+  </div>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

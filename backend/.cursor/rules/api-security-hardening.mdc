@@ -1,0 +1,52 @@
+---
+description: Security, auth, uploads, and scale rules for all new API code
+alwaysApply: true
+---
+
+# API security & efficiency (ai_fitness)
+
+Apply these on **every** new endpoint, service, and migration. Do not reintroduce the old top-card bugs.
+
+## Auth & ownership
+- Mutating endpoints require `API_KEY` (app write key) via `X-API-Key` or `Authorization: Bearer` when `REQUIRE_WRITE_AUTH=true`.
+- **Private reads AND writes** also require matching `X-Client-Id` == owner `client_id` via `assert_client_owner` — the shared app `API_KEY` alone must NOT bypass ownership.
+- `ADMIN_API_KEY` (server-only, never ship in mobile) is the only key that bypasses ownership. It must differ from `API_KEY`.
+- Use `require_write_auth` / `assert_client_owner` / `assert_workout_owner` from `app.security` — do not invent per-route auth.
+- Never trust body/query `client_id` alone; always bind with `X-Client-Id` (or admin key).
+- Private user data (weight, sleep, food-scan, meal plans, custom recipes, AI Coach, water, owned workouts) is never publicly listable.
+- Builtin/catalog content may be public-read; user-owned rows stay private.
+- Food-scan analyze and AI Coach chat are expensive — use stricter per-IP **and** per-`client_id` rate limits + daily caps where configured.
+- Never hardcode secrets; read from `.env` via `app.config.Settings`.
+
+## Uploads & S3
+- Never `await file.read()` unbounded into RAM. Stream with a size cap (`SpooledTemporaryFile` / chunked read).
+- Validate **magic bytes** (images + videos), extension, MIME, and max size before upload.
+- Run blocking `boto3` in `asyncio.to_thread` (or equivalent); never block the event loop.
+- Cap concurrency (`S3_UPLOAD_CONCURRENCY`). On failure after partial uploads, delete orphan keys.
+- On replace/delete of entities, delete old S3 keys when `S3_DELETE_ORPHANS=true`.
+- Do not expose raw S3 object keys in public API responses.
+
+## Rate limits & body size
+- Call `enforce_rate_limit` (scoped) on every public API route.
+- Respect `MAX_REQUEST_BODY_MB` middleware; document reverse-proxy `client_max_body_size` too.
+- In-memory rate limits are single-worker only — mention Redis/Nginx for multi-host.
+
+## Database
+- **PostgreSQL + Alembic** for real deployments (`alembic upgrade head`). Keep entities Postgres-compatible (`JSON`, string UUIDs, pools from `.env`). SQLite is for pytest only.
+- Idempotency unique key is `(scope, client_id, idem_key)` — never global per key alone.
+- Prefer slim list DTOs; full nested payloads only on detail GET.
+- Use idempotency keys for creates that clients may retry (`Idempotency-Key`).
+- Wrap multi-step write + upload with compensating deletes on failure.
+- Partial unique indexes enforce one active sleep/workout session where dialect supports them.
+
+## CORS & errors
+- If `CORS_ORIGINS=*`, do not enable credentials.
+- Return generic 500 messages; log details server-side only.
+
+## Checklist for new features
+- [ ] Auth on writes
+- [ ] Ownership or admin key on update/delete
+- [ ] Rate limit + body cap
+- [ ] Streamed/validated uploads if any files
+- [ ] Slim list vs detail if collections grow
+- [ ] Postgres-ready schema + `.env.example` keys

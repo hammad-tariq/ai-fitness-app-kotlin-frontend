@@ -1,0 +1,14 @@
+# Alembic migrations (PostgreSQL)
+
+```bash
+# Apply all migrations
+alembic upgrade head
+
+# Create a new migration after entity changes
+alembic revision --autogenerate -m "describe_your_change"
+alembic upgrade head
+```
+
+`DATABASE_URL` is read from `.env` via `app.config.Settings` (see `alembic/env.py`).
+
+Tests use in-memory SQLite and do not require Alembic.

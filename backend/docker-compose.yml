@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-food_calories}
+      POSTGRES_USER: ${POSTGRES_USER:-fitness}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env / shell}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Do NOT publish 5432 in production; only the web service needs it.
+    restart: unless-stopped
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      DEVICE: cpu
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER:-fitness}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env / shell}
+      DB_NAME: ${POSTGRES_DB:-food_calories}
+      DB_DRIVER: postgresql+psycopg2
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-20}
+      MODEL_DIR: /app/data/models/food-classifier
+      MODEL_NAME: nateraw/food
+      UPLOAD_DIR: /app/uploads
+      KEEP_UPLOADS: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      RATE_LIMIT: 30/minute
+      ENABLE_HISTORY: "true"
+      WORKERS: "1"
+      REQUIRE_WRITE_AUTH: "true"
+      # Shared app write key (may ship in mobile). Does NOT bypass ownership.
+      API_KEY: ${API_KEY:-change-me-set-in-compose-env}
+      # Server-only ownership bypass; must differ from API_KEY. Never ship in mobile.
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      # AI Coach
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_TIMEOUT_SECONDS: ${OPENAI_TIMEOUT_SECONDS:-60}
+      OPENAI_MAX_TOKENS: ${OPENAI_MAX_TOKENS:-800}
+      OPENAI_TEMPERATURE: ${OPENAI_TEMPERATURE:-0.7}
+      MAX_REQUEST_BODY_MB: "220"
+      S3_DELETE_ORPHANS: "true"
+    volumes:
+      # Persist model weights and nutrition imports (DB lives in the pgdata volume)
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    # Single worker avoids loading multiple copies of the model into RAM
+    restart: unless-stopped
+
+volumes:
+  pgdata:

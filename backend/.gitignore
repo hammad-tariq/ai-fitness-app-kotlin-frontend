@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Data & models (large; download separately)
+data/models/
+data/nutrition/*.csv
+data/nutrition/*.json
+data/nutrition/*.zip
+!data/nutrition/seed_foods.json
+# USDA FoodData Central bulk CSV archive (~3GB extracted; download via
+# python scripts/import_nutrition_data.py --seed on the server)
+FoodData_Central_csv_*/
+FoodData_Central_csv_*.zip
+data/nutrition/FoodData_Central_csv_*/
+data/nutrition/FoodData_Central_csv_*.zip
+*.db
+*.sqlite3
+
+# Uploads
+uploads/*
+!uploads/.gitkeep
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Generated docs (regenerate with: python scripts/generate_frontend_api_docs.py)
+docs/AI_Fitness_Frontend_API_Guide.docx
+*.docx

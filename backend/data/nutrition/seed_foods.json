@@ -1,0 +1,4450 @@
+{
+  "source": {
+    "name": "Seed reference (USDA-style)",
+    "description": "Curated per-100g estimates aligned to Food-101 labels and common foods. Prefer full USDA import for production.",
+    "url": "https://fdc.nal.usda.gov/",
+    "license_note": "Reference estimates for MVP. Official USDA FoodData Central is public domain (US government work)."
+  },
+  "foods": [
+    {
+      "classifier_label": "apple",
+      "name": "Apple, raw",
+      "category": "fruit",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-apple",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 52,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 0.3,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 0.2,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.4,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "apple_pie",
+      "name": "Apple pie",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-apple_pie",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 237,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 1.9,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 34.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.6,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "baby_back_ribs",
+      "name": "Baby back ribs",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-baby_back_ribs",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 277,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 23.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "baklava",
+      "name": "Baklava",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-baklava",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 428,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 38.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 29.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "banana",
+      "name": "Banana, raw",
+      "category": "fruit",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-banana",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 89,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 1.1,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 23.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 0.3,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.6,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "beef_carpaccio",
+      "name": "Beef carpaccio",
+      "category": "meat",
+      "is_approximate": true,
+      "notes": "Thin raw beef; toppings vary",
+      "external_id": "seed-beef_carpaccio",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "beef_tartare",
+      "name": "Beef tartare",
+      "category": "meat",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-beef_tartare",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 190,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "beet_salad",
+      "name": "Beet salad",
+      "category": "salad",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-beet_salad",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 90,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 2.5,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "beignets",
+      "name": "Beignets",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-beignets",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 350,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 42.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "bibimbap",
+      "name": "Bibimbap",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": "Mixed Korean rice bowl; composition varies",
+      "external_id": "seed-bibimbap",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 140,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "bread_pudding",
+      "name": "Bread pudding",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-bread_pudding",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 200,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "breakfast_burrito",
+      "name": "Breakfast burrito",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-breakfast_burrito",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 210,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "brown_rice_cooked",
+      "name": "Brown rice, cooked",
+      "category": "rice",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-brown_rice_cooked",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 112,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 2.3,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 0.8,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.8,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "bruschetta",
+      "name": "Bruschetta",
+      "category": "appetizer",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-bruschetta",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 180,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "caesar_salad",
+      "name": "Caesar salad",
+      "category": "salad",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-caesar_salad",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 170,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 13.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "cannoli",
+      "name": "Cannoli",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-cannoli",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 340,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 35.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 19.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "caprese_salad",
+      "name": "Caprese salad",
+      "category": "salad",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-caprese_salad",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "carrot_cake",
+      "name": "Carrot cake",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-carrot_cake",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 415,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 50.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 35.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "ceviche",
+      "name": "Ceviche",
+      "category": "seafood",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-ceviche",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 90,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "cheese_plate",
+      "name": "Cheese plate",
+      "category": "dairy",
+      "is_approximate": true,
+      "notes": "Assorted cheeses; average estimate",
+      "external_id": "seed-cheese_plate",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 350,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "cheesecake",
+      "name": "Cheesecake",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-cheesecake",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 321,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.5,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 25.5,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 22.5,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chicken_biryani",
+      "name": "Chicken biryani",
+      "category": "rice",
+      "is_approximate": true,
+      "notes": "Homemade mixed rice dish; estimate only",
+      "external_id": "seed-chicken_biryani",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 160,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 5.5,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chicken_breast_cooked",
+      "name": "Chicken breast, cooked",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-chicken_breast_cooked",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 165,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 31.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 3.6,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chicken_curry",
+      "name": "Chicken curry",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": "Curry recipes vary widely",
+      "external_id": "seed-chicken_curry",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chicken_pulao",
+      "name": "Chicken pulao",
+      "category": "rice",
+      "is_approximate": true,
+      "notes": "Approximate mixed dish",
+      "external_id": "seed-chicken_pulao",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 155,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chicken_quesadilla",
+      "name": "Chicken quesadilla",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-chicken_quesadilla",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 260,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 15.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chicken_wings",
+      "name": "Chicken wings",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-chicken_wings",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 290,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 27.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 19.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chocolate_cake",
+      "name": "Chocolate cake",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-chocolate_cake",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 370,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 50.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 17.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 35.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "chocolate_mousse",
+      "name": "Chocolate mousse",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-chocolate_mousse",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 250,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "churros",
+      "name": "Churros",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-churros",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 380,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 45.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 15.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "clam_chowder",
+      "name": "Clam chowder",
+      "category": "soup",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-clam_chowder",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 95,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 4.5,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "club_sandwich",
+      "name": "Club sandwich",
+      "category": "sandwich",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-club_sandwich",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 230,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "crab_cakes",
+      "name": "Crab cakes",
+      "category": "seafood",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-crab_cakes",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 200,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "creme_brulee",
+      "name": "Creme brulee",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-creme_brulee",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 290,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 25.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 19.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "croque_madame",
+      "name": "Croque madame",
+      "category": "sandwich",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-croque_madame",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 270,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "cup_cakes",
+      "name": "Cupcakes",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-cup_cakes",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 360,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 52.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 15.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 38.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "dal",
+      "name": "Dal (lentil curry)",
+      "category": "vegetarian",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-dal",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 110,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 15.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "deviled_eggs",
+      "name": "Deviled eggs",
+      "category": "appetizer",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-deviled_eggs",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 200,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "donuts",
+      "name": "Donuts",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-donuts",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 421,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 49.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 23.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "dumplings",
+      "name": "Dumplings",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-dumplings",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 180,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "edamame",
+      "name": "Edamame",
+      "category": "vegetable",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-edamame",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 121,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 11.9,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 8.9,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 5.2,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 5.2,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.2,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "eggs_benedict",
+      "name": "Eggs Benedict",
+      "category": "breakfast",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-eggs_benedict",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 230,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 15.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "escargots",
+      "name": "Escargots",
+      "category": "seafood",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-escargots",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 180,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "falafel",
+      "name": "Falafel",
+      "category": "vegetarian",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-falafel",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 333,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 13.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 32.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "filet_mignon",
+      "name": "Filet mignon",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-filet_mignon",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 267,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 26.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 17.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "fish_and_chips",
+      "name": "Fish and chips",
+      "category": "seafood",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-fish_and_chips",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 220,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "foie_gras",
+      "name": "Foie gras",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-foie_gras",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 460,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 44.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "french_fries",
+      "name": "French fries",
+      "category": "side",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-french_fries",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 312,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 3.4,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 41.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 15.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 3.8,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.3,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "french_onion_soup",
+      "name": "French onion soup",
+      "category": "soup",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-french_onion_soup",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 70,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.8,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "french_toast",
+      "name": "French toast",
+      "category": "breakfast",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-french_toast",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 230,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "fried_calamari",
+      "name": "Fried calamari",
+      "category": "seafood",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-fried_calamari",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 250,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "fried_rice",
+      "name": "Fried rice",
+      "category": "rice",
+      "is_approximate": true,
+      "notes": "Restaurant styles vary",
+      "external_id": "seed-fried_rice",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 170,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 25.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "frozen_yogurt",
+      "name": "Frozen yogurt",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-frozen_yogurt",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 127,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 3.5,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "garlic_bread",
+      "name": "Garlic bread",
+      "category": "bread",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-garlic_bread",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 350,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 40.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 17.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "gnocchi",
+      "name": "Gnocchi",
+      "category": "pasta",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-gnocchi",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 160,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 30.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 2.5,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "greek_salad",
+      "name": "Greek salad",
+      "category": "salad",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-greek_salad",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 120,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "grilled_cheese_sandwich",
+      "name": "Grilled cheese sandwich",
+      "category": "sandwich",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-grilled_cheese_sandwich",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 350,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 21.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "grilled_salmon",
+      "name": "Grilled salmon",
+      "category": "seafood",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-grilled_salmon",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 206,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 13.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "guacamole",
+      "name": "Guacamole",
+      "category": "dip",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-guacamole",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 13.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "gyoza",
+      "name": "Gyoza",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-gyoza",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 200,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "hamburger",
+      "name": "Hamburger",
+      "category": "burger",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-hamburger",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 263,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 15.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "hot_and_sour_soup",
+      "name": "Hot and sour soup",
+      "category": "soup",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-hot_and_sour_soup",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 60,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "hot_dog",
+      "name": "Hot dog",
+      "category": "sandwich",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-hot_dog",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 290,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "huevos_rancheros",
+      "name": "Huevos rancheros",
+      "category": "breakfast",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-huevos_rancheros",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 160,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "hummus",
+      "name": "Hummus",
+      "category": "dip",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-hummus",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 166,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.9,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 14.3,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 9.6,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.3,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "ice_cream",
+      "name": "Ice cream",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-ice_cream",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 207,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 3.5,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.7,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 21.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "lasagna",
+      "name": "Lasagna",
+      "category": "pasta",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-lasagna",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 160,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "lobster_bisque",
+      "name": "Lobster bisque",
+      "category": "soup",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-lobster_bisque",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 110,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.3,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "lobster_roll_sandwich",
+      "name": "Lobster roll sandwich",
+      "category": "sandwich",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-lobster_roll_sandwich",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 220,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.8,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "macaroni_and_cheese",
+      "name": "Macaroni and cheese",
+      "category": "pasta",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-macaroni_and_cheese",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 190,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "macarons",
+      "name": "Macarons",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-macarons",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 400,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 50.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 45.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "miso_soup",
+      "name": "Miso soup",
+      "category": "soup",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-miso_soup",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 35,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 2.5,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "mussels",
+      "name": "Mussels",
+      "category": "seafood",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-mussels",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 86,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 3.7,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 2.2,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "naan",
+      "name": "Naan bread",
+      "category": "bread",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-naan",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 310,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 50.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "nachos",
+      "name": "Nachos",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-nachos",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 300,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 30.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "omelette",
+      "name": "Omelette",
+      "category": "breakfast",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-omelette",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 154,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "onion_rings",
+      "name": "Onion rings",
+      "category": "side",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-onion_rings",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 330,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 38.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "oysters",
+      "name": "Oysters",
+      "category": "seafood",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-oysters",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 68,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 2.5,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "pad_thai",
+      "name": "Pad Thai",
+      "category": "noodles",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-pad_thai",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 180,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "paella",
+      "name": "Paella",
+      "category": "rice",
+      "is_approximate": true,
+      "notes": "Spanish rice dish; ingredients vary",
+      "external_id": "seed-paella",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "pancakes",
+      "name": "Pancakes",
+      "category": "breakfast",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-pancakes",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 227,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "panna_cotta",
+      "name": "Panna cotta",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-panna_cotta",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 240,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 17.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "peking_duck",
+      "name": "Peking duck",
+      "category": "meat",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-peking_duck",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 330,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 19.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 26.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "pho",
+      "name": "Pho",
+      "category": "soup",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-pho",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 70,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "pizza",
+      "name": "Pizza",
+      "category": "pizza",
+      "is_approximate": true,
+      "notes": "Cheese pizza average; toppings vary",
+      "external_id": "seed-pizza",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 266,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 11.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 33.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.3,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.6,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "pork_chop",
+      "name": "Pork chop",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-pork_chop",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 231,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "poutine",
+      "name": "Poutine",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-poutine",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 220,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "prime_rib",
+      "name": "Prime rib",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-prime_rib",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 310,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "pulled_pork_sandwich",
+      "name": "Pulled pork sandwich",
+      "category": "sandwich",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-pulled_pork_sandwich",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 240,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 16.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "ramen",
+      "name": "Ramen",
+      "category": "noodles",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-ramen",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 100,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "ravioli",
+      "name": "Ravioli",
+      "category": "pasta",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-ravioli",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 180,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "red_velvet_cake",
+      "name": "Red velvet cake",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-red_velvet_cake",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 380,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 48.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 19.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 35.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "risotto",
+      "name": "Risotto",
+      "category": "rice",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-risotto",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.8,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "samosa",
+      "name": "Samosa",
+      "category": "appetizer",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-samosa",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 260,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "sashimi",
+      "name": "Sashimi",
+      "category": "seafood",
+      "is_approximate": true,
+      "notes": "Fish type varies",
+      "external_id": "seed-sashimi",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 120,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "scallops",
+      "name": "Scallops",
+      "category": "seafood",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-scallops",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 111,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 20.5,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 5.4,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 0.8,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "seaweed_salad",
+      "name": "Seaweed salad",
+      "category": "salad",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-seaweed_salad",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 70,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "shrimp_and_grits",
+      "name": "Shrimp and grits",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-shrimp_and_grits",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 160,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "spaghetti_bolognese",
+      "name": "Spaghetti Bolognese",
+      "category": "pasta",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-spaghetti_bolognese",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "spaghetti_carbonara",
+      "name": "Spaghetti carbonara",
+      "category": "pasta",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-spaghetti_carbonara",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 200,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 9.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "spring_rolls",
+      "name": "Spring rolls",
+      "category": "appetizer",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-spring_rolls",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "steak",
+      "name": "Steak",
+      "category": "meat",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-steak",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 271,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 25.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 19.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "strawberry_shortcake",
+      "name": "Strawberry shortcake",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-strawberry_shortcake",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 280,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 40.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 12.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 25.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "sushi",
+      "name": "Sushi",
+      "category": "seafood",
+      "is_approximate": true,
+      "notes": "Roll type varies",
+      "external_id": "seed-sushi",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 150,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 25.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "tacos",
+      "name": "Tacos",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-tacos",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 210,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 20.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 10.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "takoyaki",
+      "name": "Takoyaki",
+      "category": "mixed",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-takoyaki",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 180,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 22.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "tiramisu",
+      "name": "Tiramisu",
+      "category": "dessert",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-tiramisu",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 290,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 5.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 17.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "tuna_tartare",
+      "name": "Tuna tartare",
+      "category": "seafood",
+      "is_approximate": true,
+      "notes": null,
+      "external_id": "seed-tuna_tartare",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 140,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 18.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 3.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 6.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 1.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "vegetable_biryani",
+      "name": "Vegetable biryani",
+      "category": "rice",
+      "is_approximate": true,
+      "notes": "Homemade mixed rice dish; estimate only",
+      "external_id": "seed-vegetable_biryani",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 145,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 24.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 4.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 2.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "waffles",
+      "name": "Waffles",
+      "category": "breakfast",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-waffles",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 291,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 7.0,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 33.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 14.0,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 1.5,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 8.0,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "classifier_label": "white_rice_cooked",
+      "name": "White rice, cooked",
+      "category": "rice",
+      "is_approximate": false,
+      "notes": null,
+      "external_id": "seed-white_rice_cooked",
+      "nutrients": [
+        {
+          "name": "calories",
+          "amount_per_100g": 130,
+          "unit": "kcal"
+        },
+        {
+          "name": "protein",
+          "amount_per_100g": 2.7,
+          "unit": "g"
+        },
+        {
+          "name": "carbohydrates",
+          "amount_per_100g": 28.0,
+          "unit": "g"
+        },
+        {
+          "name": "fat",
+          "amount_per_100g": 0.3,
+          "unit": "g"
+        },
+        {
+          "name": "fiber",
+          "amount_per_100g": 0.4,
+          "unit": "g"
+        },
+        {
+          "name": "sugar",
+          "amount_per_100g": 0.1,
+          "unit": "g"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ app_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <p class="brand">{{ app_name }}</p>
+      <p class="tagline">Local AI food recognition · USDA-style nutrition estimates · CPU-only</p>
+    </header>
+
+    {% if not model_loaded or food_count == 0 %}
+    <div class="banner banner-warn" role="alert">
+      <strong>Setup required.</strong>
+      {% if not model_loaded %}
+        Model not loaded{% if model_error %}: {{ model_error }}{% endif %}.
+        Run <code>python scripts/download_model.py</code>.
+      {% endif %}
+      {% if food_count == 0 %}
+        Nutrition database is empty. Run <code>python scripts/import_nutrition_data.py --seed</code>.
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <main class="layout">
+      <section class="panel upload-panel" id="upload-section">
+        <h1>Estimate meal calories</h1>
+        <p class="lede">
+          Upload a photo, confirm the food, enter serving weight in grams.
+          Values are estimates — not lab measurements.
+        </p>
+
+        <div
+          class="dropzone"
+          id="dropzone"
+          tabindex="0"
+          role="button"
+          aria-label="Upload meal photo"
+        >
+          <input
+            type="file"
+            id="file-input"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            hidden
+          />
+          <div class="dropzone-inner" id="dropzone-inner">
+            <span class="dropzone-icon" aria-hidden="true"></span>
+            <p><strong>Drop a meal photo here</strong> or click to browse</p>
+            <p class="hint">JPG, PNG, or WEBP · max {{ max_mb }} MB</p>
+          </div>
+          <img id="preview" class="preview hidden" alt="Uploaded meal preview" />
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="btn-predict" disabled>
+            Analyze photo
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-reset" disabled>
+            Reset
+          </button>
+        </div>
+
+        <div class="loader hidden" id="loader" aria-live="polite">
+          <div class="spinner"></div>
+          <span>Running local classifier…</span>
+        </div>
+        <p class="error hidden" id="error-msg" role="alert"></p>
+      </section>
+
+      <section class="panel results-panel hidden" id="results-section">
+        <h2>Predictions</h2>
+        <p class="hint">Top matches from the local Food-101 model. Confirm or search to correct.</p>
+        <ul class="prediction-list" id="prediction-list"></ul>
+
+        <div class="correct-block">
+          <label for="food-search">Correct food</label>
+          <div class="search-row">
+            <input type="search" id="food-search" placeholder="Search nutrition database…" autocomplete="off" />
+            <button type="button" class="btn btn-secondary" id="btn-search">Search</button>
+          </div>
+          <ul class="search-results" id="search-results"></ul>
+          <p class="selected-food" id="selected-food">No food selected yet.</p>
+        </div>
+
+        <div class="serving-block">
+          <h2>Serving size</h2>
+          <p class="hint">
+            Portion estimation from photos is experimental and not used here.
+            Enter weight manually for reliable estimates.
+          </p>
+          <div class="serving-controls">
+            <label>
+              Common servings
+              <select id="serving-select"></select>
+            </label>
+            <label>
+              Weight (g)
+              <input type="number" id="serving-grams" min="1" max="10000" step="1" value="200" />
+            </label>
+            <label>
+              Servings
+              <input type="number" id="serving-count" min="0.25" max="100" step="0.25" value="1" />
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-calculate" disabled>
+            Calculate nutrition
+          </button>
+        </div>
+
+        <div class="nutrition-block hidden" id="nutrition-block">
+          <h2>Nutrition estimate</h2>
+          <p class="disclaimer" id="nutrition-disclaimer"></p>
+          <div class="macro-grid" id="macro-grid"></div>
+          <div class="breakdown" id="breakdown"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Runs entirely on CPU with open-source models and locally stored nutrition data.
+        No paid AI APIs required after setup.
+      </p>
+    </footer>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
