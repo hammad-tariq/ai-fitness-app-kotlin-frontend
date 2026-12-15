@@ -37,7 +37,7 @@ export const features: Feature[] = [
     name: "Personal plan",
     title: "A training plan built around you",
     summary:
-      "Answer a few quick questions about your goal, body, experience, diet and schedule. AI Fitness turns your answers into a weekly plan that fits the days you can train.",
+      "Answer a few quick questions about your goal, body, experience, diet and schedule. RepWeave turns your answers into a weekly plan that fits the days you can train.",
     points: [
       "Lose weight, build muscle or gain endurance: you choose the goal",
       "Right for you whether you are new to training or experienced",
@@ -86,7 +86,7 @@ export const features: Feature[] = [
     name: "Step counter",
     title: "A step counter that barely touches your battery",
     summary:
-      "AI Fitness counts your steps with your phone's built-in motion sensor, all day, without a wearable. Watch the ring fill toward your daily goal.",
+      "RepWeave counts your steps with your phone's built-in motion sensor, all day, without a wearable. Watch the ring fill toward your daily goal.",
     points: [
       "Set your own daily step goal",
       "Estimated calories, distance and active minutes",
@@ -133,7 +133,7 @@ export const features: Feature[] = [
     name: "Food scanner",
     title: "Snap your plate, see the calories",
     summary:
-      "Not sure what is in your meal? Take a photo and AI Fitness estimates the calories and macros, then adds the meal to your day.",
+      "Not sure what is in your meal? Take a photo and RepWeave estimates the calories and macros, then adds the meal to your day.",
     points: [
       "Calories, protein, carbs, fat and fiber from one photo",
       "Add a scanned meal straight to your meal plan",

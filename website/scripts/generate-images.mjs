@@ -109,7 +109,7 @@ async function articleOg(slug, theme, title, category, logo) {
     <rect x="72" y="190" rx="22" width="${category.length * 15 + 48}" height="44" fill="#fff" opacity="0.2"/>
     <text x="96" y="220" font-family="${FONT}" font-size="22" font-weight="700" fill="#fff" letter-spacing="2">${escapeXml(category.toUpperCase())}</text>
     ${titleSvg}
-    <text x="152" y="96" font-family="${FONT}" font-size="34" font-weight="800" fill="#fff">AI Fitness</text>
+    <text x="152" y="96" font-family="${FONT}" font-size="34" font-weight="800" fill="#fff">RepWeave</text>
   </svg>`;
   await sharp(Buffer.from(svg))
     .composite([{ input: logo, top: 58, left: 72 }])
@@ -128,7 +128,7 @@ async function siteOg(logo) {
     </defs>
     <rect width="1200" height="630" fill="#07071a"/>
     <rect width="1200" height="630" fill="url(#g1)"/><rect width="1200" height="630" fill="url(#g2)"/><rect width="1200" height="630" fill="url(#g3)"/>
-    <text x="146" y="104" font-family="${FONT}" font-size="34" font-weight="800" fill="#fff">AI Fitness</text>
+    <text x="146" y="104" font-family="${FONT}" font-size="34" font-weight="800" fill="#fff">RepWeave</text>
     <text x="70" y="236" font-family="${FONT}" font-size="60" font-weight="800" fill="#fff">Your</text>
     <text x="70" y="308" font-family="${FONT}" font-size="60" font-weight="800" fill="url(#txt)">AI personal trainer,</text>
     <text x="70" y="380" font-family="${FONT}" font-size="60" font-weight="800" fill="#fff">in your pocket.</text>

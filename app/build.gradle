@@ -42,7 +42,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.pro.aifitnesstracker"
+        applicationId "fitnessapp.workout.yoga.gym.wellness.aifitnessapp.repweave.trainer"
         minSdk 24
         targetSdk 37
         versionCode 1

@@ -35,7 +35,7 @@ const steps: { screen: ScreenKey; title: string; text: string }[] = [
   {
     screen: "plan",
     title: "Get your plan",
-    text: "AI Fitness builds a weekly training plan around your answers and puts it on your Home screen.",
+    text: "RepWeave builds a weekly training plan around your answers and puts it on your Home screen.",
   },
   {
     screen: "player",
@@ -76,7 +76,8 @@ export default function HomePage() {
   const appJsonLd = {
     "@context": "https://schema.org",
     "@type": "MobileApplication",
-    name: site.name,
+    name: site.appName,
+    alternateName: site.name,
     description: site.description,
     url: site.url,
     image: absoluteUrl("/og.jpg"),
@@ -175,7 +176,7 @@ export default function HomePage() {
                   One app for your <span className="text-gradient-brand">whole routine</span>
                 </>
               }
-              intro="Training, steps, food, water, sleep and coaching usually take five different apps. AI Fitness puts them together, so every part of your day pulls in the same direction."
+              intro="Training, steps, food, water, sleep and coaching usually take five different apps. RepWeave puts them together, so every part of your day pulls in the same direction."
             />
           </div>
           <ul className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -305,7 +306,7 @@ export default function HomePage() {
               align="left"
               eyebrow="Privacy"
               title="Your health is personal. We treat it that way."
-              intro="AI Fitness collects only what a feature needs to work, and keeps as much as it can on your phone."
+              intro="RepWeave collects only what a feature needs to work, and keeps as much as it can on your phone."
             />
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/privacy" variant="ghost">

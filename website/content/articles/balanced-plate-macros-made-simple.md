@@ -20,7 +20,7 @@ Calories measure the energy in food. Your body uses energy all day, to breathe, 
 
 For fat loss, a **moderate deficit** works best: enough to see steady progress, not so much that you are always hungry or low on energy for workouts. Crash diets tend to backfire because they are hard to sustain.
 
-In AI Fitness, the Nutrition tab shows your daily calories and how much of your budget is left.
+In RepWeave, the Nutrition tab shows your daily calories and how much of your budget is left.
 
 ## The three macronutrients
 
@@ -53,7 +53,7 @@ If tracking every gram is not for you, build your meals with the plate method, u
 
 Even mild dehydration can make workouts feel harder and affect concentration. Needs vary with body size, climate and activity, but European food safety guidance suggests about **2 liters of total water a day for women and 2.5 liters for men**, including the water in food. You need more when it is hot or when you sweat a lot.
 
-Simple habits: start the day with a glass of water, keep a bottle within reach, and drink around your workouts. The **Water** card in AI Fitness tracks your glasses and can send gentle reminders through the day.
+Simple habits: start the day with a glass of water, keep a bottle within reach, and drink around your workouts. The **Water** card in RepWeave tracks your glasses and can send gentle reminders through the day.
 
 ## Putting it into practice
 

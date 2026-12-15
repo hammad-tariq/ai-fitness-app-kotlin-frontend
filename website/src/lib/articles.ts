@@ -187,7 +187,7 @@ function readArticle(file: string): Article {
     category: fm.category,
     theme: fm.theme,
     tags: fm.tags ?? [],
-    author: fm.author ?? "AI Fitness Team",
+    author: fm.author ?? "RepWeave Team",
     publishedAt: iso(fm.publishedAt),
     updatedAt: iso(fm.updatedAt ?? fm.publishedAt),
     readingMinutes: Math.max(1, Math.round(words / 220)),

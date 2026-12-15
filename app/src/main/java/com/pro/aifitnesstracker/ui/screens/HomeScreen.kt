@@ -727,7 +727,7 @@ private fun HomeDashboard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.app_name),
+                    text = stringResource(R.string.brand_name),
                     fontFamily = SourceSansPro,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,

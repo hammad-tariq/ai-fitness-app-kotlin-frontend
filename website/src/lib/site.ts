@@ -29,14 +29,17 @@ function firebaseDefaultUrl(): string | undefined {
  * Terms of Service and Support pages that Apple and Google review.
  */
 export const site = {
-  name: "AI Fitness",
+  /** The brand, used in sentences and page titles. */
+  name: "RepWeave",
+  /** The app's full name, as shown on the phone and in the stores. */
+  appName: "RepWeave: Fitness & Workout",
   tagline: "Your AI personal trainer, in your pocket",
   description:
-    "AI Fitness builds a workout plan around your goal, then helps you follow it: guided workouts, a step counter, weight tracking, meal planning, an AI food scanner, a sleep tracker with a wake-up alarm, and an AI coach you can chat with. For Android and iPhone.",
+    "RepWeave builds a workout plan around your goal, then helps you follow it: guided workouts, a step counter, weight tracking, meal planning, an AI food scanner, a sleep tracker with a wake-up alarm, and an AI coach you can chat with. For Android and iPhone.",
   /**
    * The public address of the site, used for canonical links, the sitemap, social images and
    * the article feed. In order of preference:
-   * 1. NEXT_PUBLIC_SITE_URL, for a custom domain (for example https://aifitness.aimdigital.tech);
+   * 1. NEXT_PUBLIC_SITE_URL, for a custom domain (for example https://repweave.aimdigital.tech);
    * 2. the Firebase project's default address, https://<project-id>.web.app;
    * 3. the local preview address, until Firebase is connected.
    */

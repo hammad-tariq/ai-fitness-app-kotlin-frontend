@@ -45,7 +45,7 @@ export default function DeleteDataPage() {
                   <div className="rounded-2xl bg-surface p-5 ring-1 ring-line">
                     <p className="font-semibold">Android</p>
                     <p className="mt-1.5 text-[0.95rem] leading-6 text-muted">
-                      Settings › Apps › {site.name} › Storage › <strong className="text-ink">Clear storage</strong>, or
+                      Settings › Apps › {site.appName} › Storage › <strong className="text-ink">Clear storage</strong>, or
                       uninstall the app.
                     </p>
                   </div>

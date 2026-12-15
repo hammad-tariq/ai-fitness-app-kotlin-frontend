@@ -9,7 +9,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Features: workouts, AI coach, steps, nutrition and sleep",
   description:
-    "Everything AI Fitness does: a personal training plan, guided video workouts, an AI coach, a step counter, weight tracking, meal planning, an AI food scanner, sleep tracking with a wake-up alarm, and progress in one place.",
+    "Everything RepWeave does: a personal training plan, guided video workouts, an AI coach, a step counter, weight tracking, meal planning, an AI food scanner, sleep tracking with a wake-up alarm, and progress in one place.",
   alternates: { canonical: "/features" },
   openGraph: { url: "/features" },
 };

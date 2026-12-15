@@ -27,7 +27,7 @@ Steps are also a simple way to work toward the World Health Organization's activ
 
 Before you set a goal, find your baseline. Carry your phone as usual for a week and look at your average. Many people with desk jobs land somewhere between 3,000 and 5,000 steps a day.
 
-In AI Fitness, the step counter runs quietly in the background and resets at midnight, so after a few days the Progress tab shows your real daily average.
+In RepWeave, the step counter runs quietly in the background and resets at midnight, so after a few days the Progress tab shows your real daily average.
 
 ## Raise it gradually
 
@@ -56,11 +56,11 @@ Walking is excellent for your heart, mood and energy, but it is not the whole pi
 
 Think of steps as your daily foundation and workouts as the structure on top.
 
-## How AI Fitness counts your steps
+## How RepWeave counts your steps
 
 The app uses your phone's built-in step sensor, the same low-power chip the system uses, so counting steps all day has very little effect on your battery. A small notification shows while counting is on. Calories, active minutes and distance are **estimates** based on your steps and body weight, which is why the app asks for your weight during the assessment.
 
-If your steps are not counting, check that **Physical activity** permission is allowed for AI Fitness in your phone settings. Our [support page](/support) has more tips.
+If your steps are not counting, check that **Physical activity** permission is allowed for RepWeave in your phone settings. Our [support page](/support) has more tips.
 
 ## The bottom line
 

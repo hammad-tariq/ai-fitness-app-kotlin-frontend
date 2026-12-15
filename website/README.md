@@ -1,6 +1,6 @@
-# AI Fitness website
+# RepWeave website
 
-Marketing site, legal pages, support and articles for the AI Fitness app (Android and iOS). The
+Marketing site, legal pages, support and articles for the RepWeave: Fitness & Workout app (Android and iOS). The
 apps read the same articles from a JSON feed.
 
 - **Stack:** Next.js 16 (App Router) with `output: "export"`, React 19, Tailwind CSS 4, TypeScript.
@@ -62,7 +62,7 @@ theme: steps            # steps | strength | sleep | nutrition | mindset (picks 
 tags: [walking, steps]
 publishedAt: 2026-12-08
 updatedAt: 2026-12-10   # optional
-author: AI Fitness Team # optional
+author: RepWeave Team # optional
 coverAlt: Footsteps on a blue gradient
 ---
 
@@ -115,7 +115,7 @@ To preview before going live: `firebase hosting:channel:deploy preview`.
 
 ```bash
 # PowerShell
-$env:NEXT_PUBLIC_SITE_URL = "https://aifitness.aimdigital.tech"; firebase deploy --only hosting
+$env:NEXT_PUBLIC_SITE_URL = "https://repweave.aimdigital.tech"; firebase deploy --only hosting
 ```
 
 To make it permanent, change the `url` line in `src/lib/site.ts` to the domain. (A `.env.production` file also works, but git ignores it, so it would have to be created on every computer that deploys.)

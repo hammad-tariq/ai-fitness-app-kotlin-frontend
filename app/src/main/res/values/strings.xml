@@ -1,6 +1,8 @@
 <resources>
-    <string name="app_name">AI Fitness</string>
-    <string name="splash_title">AI Fitness</string>
+    <string name="app_name">RepWeave: Fitness &amp; Workout</string>
+    <!-- The short name, for in-app headers where the full app name would not fit. -->
+    <string name="brand_name">RepWeave</string>
+    <string name="splash_title">RepWeave</string>
     <string name="splash_subtitle">Meet Your Smart Fitness Companion 💪</string>
     <string name="get_started">Get Started</string>
     <string name="skip">Skip</string>
@@ -577,8 +579,8 @@
     <string name="settings_share">Share</string>
     <string name="settings_privacy_policy">Privacy Policy</string>
     <string name="settings_more_languages">More languages are coming soon.</string>
-    <string name="settings_feedback_subject">AI Fitness feedback</string>
-    <string name="settings_share_text">I\'m training with AI Fitness. Try it: %1$s</string>
+    <string name="settings_feedback_subject">RepWeave feedback</string>
+    <string name="settings_share_text">I\'m training with RepWeave. Try it: %1$s</string>
     <string name="settings_no_email_app">No e-mail app found</string>
     <string name="settings_no_browser">No browser found</string>
     <string name="settings_privacy_unavailable">Privacy policy is not available yet</string>

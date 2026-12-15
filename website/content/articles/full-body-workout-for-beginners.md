@@ -18,7 +18,7 @@ It also matches the World Health Organization's advice for adults: muscle-streng
 
 ## A 15-minute routine you can do at home
 
-This is the same structure as the **Full Body Workout** in AI Fitness: five moves, done for time, three rounds, with short rests.
+This is the same structure as the **Full Body Workout** in RepWeave: five moves, done for time, three rounds, with short rests.
 
 | Exercise | Work time | Main muscles |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Spend five minutes getting warm: march or jog on the spot, do arm circles, hip c
 
 Start with **two or three sessions a week on non-consecutive days**, for example Monday, Wednesday and Friday. Muscles get stronger while they recover, not during the workout itself, so the days in between matter.
 
-During the AI Fitness assessment you choose how many days a week you can commit to, and the app spreads your plan sessions across the week.
+During the RepWeave assessment you choose how many days a week you can commit to, and the app spreads your plan sessions across the week.
 
 ## Keep making progress
 

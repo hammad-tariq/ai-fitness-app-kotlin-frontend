@@ -48,7 +48,7 @@ It works both ways: regular physical activity is linked to falling asleep faster
 
 It is easy to overestimate how much sleep you get. Tracking it for a couple of weeks shows your real pattern.
 
-With the **Sleep Tracker** in AI Fitness you can:
+With the **Sleep Tracker** in RepWeave you can:
 
 - Tap **Track Sleep** when you go to bed and stop it when you wake, or **enter a night manually**.
 - **Rate how you slept**, so you can connect good and bad nights with what you did that day.
