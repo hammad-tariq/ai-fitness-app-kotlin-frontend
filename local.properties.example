@@ -8,4 +8,12 @@ sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
 FITNESS_API_KEY=your_client_api_key_here
 FITNESS_API_BASE_URL=https://fitness.aimtech.tech
 
+## Release (Play Store) signing. Put upload-keystore.jks in the project root (it is gitignored).
+## Debug builds need none of this: they use Android's default debug key.
+RELEASE_STORE_FILE=upload-keystore.jks
+RELEASE_STORE_PASSWORD=your_keystore_password_here
+RELEASE_KEY_ALIAS=upload
+## Leave out when the key password is the same as the keystore password.
+RELEASE_KEY_PASSWORD=your_key_password_here
+
 ## The admin API key is for server-side tools only: never put it in the app.

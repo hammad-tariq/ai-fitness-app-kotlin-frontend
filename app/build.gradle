@@ -28,13 +28,23 @@ def fitnessApiBaseUrl = escapeForBuildConfig(configValue("FITNESS_API_BASE_URL",
 
 // A release build without the key would ship an app that cannot reach the server.
 def buildsRelease = gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains("release") }
-if (buildsRelease && rawFitnessApiKey.isEmpty()) {
-    throw new GradleException("FITNESS_API_KEY is missing: add it to local.properties or set it as an environment variable.")
-}
 if (rawFitnessApiKey.isEmpty()) {
     logger.warn("FITNESS_API_KEY is not set: API calls from this build will be rejected.")
 }
 
+// Release (Play Store) signing: the keystore file sits in the project root (gitignored) and
+// its passwords come from local.properties or environment variables, never from this file.
+def releaseKeystore = rootProject.file(configValue("RELEASE_STORE_FILE", "upload-keystore.jks"))
+def releaseStorePassword = configValue("RELEASE_STORE_PASSWORD", "")
+def releaseKeyAlias = configValue("RELEASE_KEY_ALIAS", "upload")
+def releaseKeyPassword = configValue("RELEASE_KEY_PASSWORD", releaseStorePassword)
+def hasReleaseSigning = releaseKeystore.exists() && !releaseStorePassword.isEmpty()
+
+// A release APK or bundle must never be produced unsigned or signed with the debug key.
+def packagesRelease = gradle.startParameter.taskNames.any {
+    def name = it.toLowerCase(Locale.ROOT)
+    name.contains("release") && (name.contains("assemble") || name.contains("bundle") || name.contains("install"))
+}
 android {
     namespace 'com.pro.aifitnesstracker'
     compileSdk {
@@ -54,8 +64,24 @@ android {
         buildConfigField "String", "FITNESS_API_KEY", "\"${fitnessApiKey}\""
     }
 
-    buildTypes {
+    signingConfigs {
+        // "debug" is Android's own debug keystore (~/.android/debug.keystore), created automatically.
         release {
+            if (hasReleaseSigning) {
+                storeFile releaseKeystore
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig hasReleaseSigning ? signingConfigs.release : null
             // R8: shrinks, optimizes and obfuscates the release build.
             optimization {
                 enable true
@@ -70,6 +96,22 @@ android {
         compose true
         buildConfig true
     }
+}
+
+// These checks come after the android block on purpose: failing before it makes Gradle add a
+// second, misleading "does not specify compileSdk" error on top of the real one.
+if (buildsRelease && rawFitnessApiKey.isEmpty()) {
+    throw new GradleException("FITNESS_API_KEY is missing: add it to local.properties or set it as an environment variable.")
+}
+// Android Studio's "Generate Signed App Bundle / APK" dialog passes the keystore and the
+// passwords typed there straight to the build, so nothing needs to be in local.properties then.
+def signedByAndroidStudio = project.hasProperty("android.injected.signing.store.file")
+if (packagesRelease && !hasReleaseSigning && !signedByAndroidStudio) {
+    throw new GradleException(
+        releaseKeystore.exists()
+            ? "RELEASE_STORE_PASSWORD is missing: add it to local.properties (see local.properties.example), or use Android Studio's Build > Generate Signed App Bundle / APK."
+            : "Release keystore not found at ${releaseKeystore}: put upload-keystore.jks in the project root or set RELEASE_STORE_FILE."
+    )
 }
 
 dependencies {
